@@ -3166,13 +3166,22 @@ function paint(){if(!data||current!=='read')return;const q=up($d('search').value
  summaryRows=(rows.length?[...rows,total]:[]).map(g=>{const x={...g,'% SKU Display':g['Total SKU']?(100*g['SKU Displayed']/g['Total SKU']).toFixed(2)+'%':'—'};delete x.unknown;if(g.unknown){x['Stock On Hand']='—';x['Qty Display']='—';x['SKU Not Displayed']='—';x['SKU Displayed']='—';x['Total SKU']='—';x['% SKU Display']='—';}return x;});
  $d('summary').innerHTML=table(summaryRows);$d('coverage').textContent=total.unknown?total.unknown+' SKU belum dapat dinilai karena snapshot site tidak tersedia. Nilai summary site tersebut dan grand total ditahan.':'Total SKU summary hanya artikel Displayed / Not Displayed; No Stock dan stok negatif tetap ada di Detail.';
  $d('export').disabled=false;drawDetail();}
-function detailHeaders(){const h=data.headers.slice(),s=h.findIndex(x=>canon(x)==='statusdisplay'),d=h.findIndex(x=>canon(x)==='qtydisplay');if(s<0)h.push('Status Display');if(d<0)h.push('Qty Display');if(!h.some(x=>canon(x)==='stockonhandsnapshot'))h.push('Stock On Hand (Snapshot)');return h;}
-function detailValues(r,h){return h.map((x,i)=>canon(x)==='statusdisplay'?r.status:canon(x)==='qtydisplay'?r.d??'—':canon(x)==='stockonhandsnapshot'?r.q??'—':r.cells[i]??'');}
-function drawDetail(){if(!data)return;const h=detailHeaders(),size=Number($d('size').value),pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages-1);const from=page*size,rows=filtered.slice(from,from+size);
- $d('count').textContent='Showing '+(rows.length?from+1:0)+' to '+(from+rows.length)+' of '+filtered.length.toLocaleString('id-ID')+' entries';$d('page').textContent=(page+1)+' / '+pages;$d('prev').disabled=page===0;$d('next').disabled=page===pages-1;
- $d('detail').innerHTML=rows.length?'<table><thead><tr>'+h.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,j)=>'<tr>'+detailValues(r,h).map((v,i)=>{const k=canon(h[i]);return '<td'+(k==='statusdisplay'?' class="ds-status '+(r.status==='Displayed'?'ds-good':r.status==='Not Displayed'?'ds-bad':'')+'"':'')+'>'+(['sku','skucode','skudesc','skuname'].includes(k)?'<button type="button" class="ds-photo" data-ds-row="'+(from+j)+'" title="Lihat foto artikel">'+esc(v)+'</button>':esc(fmt(v)))+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>':'<p>Tidak ada data sesuai filter.</p>';
+function detailColumns(){
+ const dateLabel=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(data.date+'T00:00:00Z'));
+ const originals=data.headers.flatMap((label,index)=>{
+  const key=canon(label),text=String(label).trim();
+  // Old optional output columns are replaced by the live snapshot fields, not duplicated.
+  if(['statusdisplay','qtydisplay','stockonhandsnapshot'].includes(key)||/^stok\s+(?:\d{1,2}\s+[a-z]+\s+\d{4}|\d{4}-\d{2}-\d{2})$/i.test(text))return [];
+  return [{label,index}];
+ });
+ return [...originals,{label:'Status Display',field:'status'},{label:'Stok '+dateLabel,field:'q'},{label:'Qty Display',field:'d'}];
 }
-function exportData(){if(!data||!window.XLSX)return;const h=detailHeaders(),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(summaryRows),'Summary');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([h,...filtered.map(r=>detailValues(r,h))]),'Detail');XLSX.writeFile(wb,'Deadstock_'+data.date+'.xlsx');}
+function detailValues(r,columns){return columns.map(c=>c.field?(r[c.field]??'—'):(r.cells[c.index]??''));}
+function drawDetail(){if(!data)return;const columns=detailColumns(),h=columns.map(c=>c.label),size=Number($d('size').value),pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages-1);const from=page*size,rows=filtered.slice(from,from+size);
+ $d('count').textContent='Showing '+(rows.length?from+1:0)+' to '+(from+rows.length)+' of '+filtered.length.toLocaleString('id-ID')+' entries';$d('page').textContent=(page+1)+' / '+pages;$d('prev').disabled=page===0;$d('next').disabled=page===pages-1;
+ $d('detail').innerHTML=rows.length?'<table><thead><tr>'+h.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,j)=>'<tr>'+detailValues(r,columns).map((v,i)=>{const k=canon(h[i]);return '<td'+(k==='statusdisplay'?' class="ds-status '+(r.status==='Displayed'?'ds-good':r.status==='Not Displayed'?'ds-bad':'')+'"':'')+'>'+(['sku','skucode','skudesc','skuname'].includes(k)?'<button type="button" class="ds-photo" data-ds-row="'+(from+j)+'" title="Lihat foto artikel">'+esc(v)+'</button>':esc(fmt(v)))+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>':'<p>Tidak ada data sesuai filter.</p>';
+}
+function exportData(){if(!data||!window.XLSX)return;const columns=detailColumns(),h=columns.map(c=>c.label),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(summaryRows),'Summary');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([h,...filtered.map(r=>detailValues(r,columns))]),'Detail');XLSX.writeFile(wb,'Deadstock_'+data.date+'.xlsx');}
 function parseWorkbook(wb){const sh=wb.Sheets[wb.SheetNames[0]],display=XLSX.utils.sheet_to_json(sh,{header:1,raw:false,defval:'',blankrows:true}),rawData=XLSX.utils.sheet_to_json(sh,{header:1,raw:true,defval:'',blankrows:true});
  if(!display.length)throw Error('Sheet kosong.');
  const head=display.slice(0,15).findIndex(r=>r.some(x=>['site','sitecode'].includes(canon(x)))&&r.some(x=>['sku','skucode'].includes(canon(x))));if(head<0)throw Error('Header Site dan SKU tidak ditemukan di 15 baris awal.');
