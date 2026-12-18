@@ -3114,12 +3114,39 @@ window.IISLoadUI={start(key,msg){jobs.delete(key);set(key,0,msg);},progress(p,ms
 (()=>{'use strict';
 const $d=id=>document.getElementById('ds-'+id), clean=v=>String(v??'').trim(), canon=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,''), up=v=>clean(v).toUpperCase();
 const fields=[['branch','Branch'],['site','Store / Site'],['performance','Product Performance'],['bin','BIN Code'],['brand','Brand'],['classification','Product Classification'],['mc3','MC LV 3'],['mc4','MC LV 4']];
-let current='', data=null, datasetCache=new Map(), identity='', loading=0, page=0, filtered=[], summaryRows=[], uploadBusy=false;
-const aSession=()=>window.iisReadSession?.(), sessionKey=a=>a?[a.token,a.role,a.site].join('|'):'';
+let current='', data=null, datasetCache=new Map(), pending=new Map(), identity='', loading=0, page=0, filtered=[], summaryRows=[], uploadBusy=false, prefetchTried='';
+const aSession=()=>window.iisReadSession?.();
+// Keep read data only in this tab's authenticated session. A renewed token for the
+// same Supabase session does not require a wholesale re-download.
+function sessionKey(a){
+ if(!a?.token)return '';
+ let auth=a.token;
+ try{const raw=a.token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');const jwt=JSON.parse(atob(raw.padEnd(Math.ceil(raw.length/4)*4,'=')));if(jwt.sub&&jwt.session_id)auth=jwt.sub+'|'+jwt.session_id;}catch{}
+ return [a.base,auth,a.role,a.site].join('|');
+}
 function verify(a){if(!a||sessionKey(a)!==sessionKey(aSession()))throw Error('Sesi berubah. Silakan login kembali.');}
-async function api(a,path,body,prefer){verify(a);const res=await fetch(a.base+'/rest/v1/'+path,{cache:'no-store',method:body===undefined?'GET':'POST',headers:{apikey:a.key,Authorization:'Bearer '+a.token,Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'}),...(prefer?{Prefer:prefer}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});const t=await res.text();verify(a);let j;try{j=t?JSON.parse(t):null}catch{j=null}if(!res.ok)throw Error((j?.message||'HTTP '+res.status)+(res.status===404?' — pasang SQL Deadstock terlebih dahulu.':''));return j;}
+async function api(a,path,body,prefer,signal){verify(a);const auth=aSession();const res=await fetch(auth.base+'/rest/v1/'+path,{cache:'no-store',signal,method:body===undefined?'GET':'POST',headers:{apikey:auth.key,Authorization:'Bearer '+auth.token,Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'}),...(prefer?{Prefer:prefer}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});const t=await res.text();verify(a);let j;try{j=t?JSON.parse(t):null}catch{j=null}if(!res.ok)throw Error((j?.message||'HTTP '+res.status)+(res.status===404?' — pasang SQL Deadstock terlebih dahulu.':''));return j;}
 const msg=(s)=>{$d('message').textContent=s};
-function updateAuth(){const a=aSession(),id=sessionKey(a);if(id!==identity){identity=id;loading++;data=null;filtered=[];summaryRows=[];datasetCache.clear();for(const [k] of fields)delete iisNewFilters['ds-'+k];$d('summary').replaceChildren();$d('detail').replaceChildren();$d('upload-file').value='';$d('upload-msg').textContent='';if(current)leave();} $d('nav-upload').hidden=a?.role!=='admin';if(!a||document.body.classList.contains('iis-main-locked')){if(current)leave();}return a;}
+function discardCache(){
+ for(const job of pending.values())job.controller.abort();
+ pending.clear();datasetCache.clear();prefetchTried='';
+}
+function clearSession(){
+ identity='';loading++;data=null;filtered=[];summaryRows=[];discardCache();
+ for(const [k] of fields)delete iisNewFilters['ds-'+k];
+ $d('summary').replaceChildren();$d('detail').replaceChildren();$d('upload-file').value='';$d('upload-msg').textContent='';
+ if(current)leave();
+}
+function updateAuth(){
+ const a=aSession(),id=sessionKey(a);
+ if(id!==identity){clearSession();identity=id;}
+ const locked=document.body.classList.contains('iis-main-locked');
+ const admin=a?.role==='admin'&&!locked;
+ $d('nav-upload').hidden=!admin;
+ const group=document.getElementById('iis-upload-nav');if(group)group.hidden=!admin;
+ if(!a||locked){if(current)leave();}
+ return a;
+}
 function hideOld(){for(const id of ['report','upload','master-view','iis-aging-screen','iis-user-management'])if($(id))$(id).hidden=true;document.querySelectorAll('#nav .active').forEach(e=>e.classList.remove('active'));$d(current==='read'?'nav-read':'nav-upload').classList.add('active');$('heading').textContent=current==='read'?'Deadstock Monitoring':'Upload Deadstock';}
 function leave(){current='';loading++;$d('screen').hidden=true;$d('upload').hidden=true;$d('nav-read').classList.remove('active');$d('nav-upload').classList.remove('active');}
 function syncDates(){const old=$d('date').value, dates=[...new Set([...($('history')?.options||[])].map(x=>x.value).filter(Boolean))];$d('date').replaceChildren(...dates.map(d=>new Option(d,d)));$d('date').value=dates.includes(old)?old:dates[0]||'';}
@@ -3132,25 +3159,108 @@ function model(row,headers){const cell=names=>clean(getCell(row,headers,names));
  mc3:clean(row.mc3)||cell(['lv3','mclv3','mclevel3'])||'-',mc4:clean(row.mc4)||cell(['lv4','mclv4','mclevel4'])||'-',
  performance:iisPerformanceLabel(up(row.performance||cell(['productperformance'])||'-')),
  description:cell(['skudesc','skuname','description'])||clean(row.description)||'',bins:Array.isArray(row.bins)?row.bins:[]};}
-async function load(force=false){const a=updateAuth(),date=$d('date').value;if(current!=='read'||!a||!date)return;
- const n=++loading,k=date;data=null;filtered=[];summaryRows=[];$d('summary').replaceChildren();$d('detail').replaceChildren();$d('export').disabled=true;$d('count').textContent='';page=0;
- if(!force&&datasetCache.has(k)){data=datasetCache.get(k);msg(data.note);paint();return;}
- msg('Memuat master Deadstock…');
- try{
-  const rows=await api(a,'iis_deadstock_batch?'+new URLSearchParams({select:'id,effective_date,headers',status:'eq.active',effective_date:'lte.'+date,order:'effective_date.desc',limit:'1'}));
-  if(n!==loading||current!=='read')return;
-  const batch=rows?.[0];if(!batch){msg('Belum ada master Deadstock untuk tanggal ini.');return;}
-  let all=[],after=0;for(;;){const block=await api(a,'rpc/iis_deadstock_page',{p_batch:batch.id,p_snapshot:date,p_after:after});if(n!==loading||current!=='read')return;if(!Array.isArray(block))throw Error('Respons Detail tidak valid.');if(!block.length)break;const next=Number(block.at(-1).row_no);if(next<=after)throw Error('Cursor data tidak valid.');after=next;
-   if(a.role==='store'&&block.some(r=>String(r.site)!==String(a.site)))throw Error('Akses Site tidak sesuai.');
-   all.push(...block);if(all.length>150000)throw Error('Batas 150.000 baris terlampaui.');msg('Memuat Deadstock: '+all.length.toLocaleString('id-ID')+' baris…');if(block.length<500)break;
-  }
-  // Detect replacement of current week's master while fetching it.
-  const active=await api(a,'iis_deadstock_batch?'+new URLSearchParams({select:'id',status:'eq.active',effective_date:'lte.'+date,order:'effective_date.desc',limit:'1'}));
-  if(n!==loading||current!=='read')return;if(active?.[0]?.id!==batch.id)throw Error('Master Deadstock berubah saat dibaca. Klik Refresh.');
+function jobMessage(date,job,message){
+ job.message=message;
+ if(current==='read'&&$d('date').value===date&&pending.get(date)===job&&!data)msg(message);
+}
+function requestDataset(a,date,force=false){
+ if(!force&&datasetCache.has(date))return Promise.resolve(datasetCache.get(date));
+ if(pending.has(date))return pending.get(date).promise;
+ if(force)datasetCache.delete(date);
+ const controller=new AbortController(),job={controller,message:'Menyiapkan data Deadstock…',promise:null};
+ pending.set(date,job);
+ const get=(path,body)=>api(a,path,body,undefined,controller.signal);
+ const ensure=()=>{verify(a);if(controller.signal.aborted||pending.get(date)!==job)throw Error('Pemuatan dibatalkan.');};
+ job.promise=(async()=>{
+  const rows=await get('iis_deadstock_batch?'+new URLSearchParams({select:'id,effective_date,headers,expected_rows',status:'eq.active',effective_date:'lte.'+date,order:'effective_date.desc',limit:'1'}));
+  ensure();
+  const batch=rows?.[0];if(!batch)return {date,headers:[],rows:[],note:'Belum ada master Deadstock untuk tanggal ini.'};
   if(!Array.isArray(batch.headers))throw Error('Header master rusak.');
-  const headers=batch.headers.map(String);data={date,headers,rows:all.map(r=>model(r,headers)),note:'Snapshot: '+date+' · Master Deadstock: '+batch.effective_date};
-  datasetCache.set(k,data);while(datasetCache.size>3)datasetCache.delete(datasetCache.keys().next().value);msg(data.note);paint();
+  const total=Number(batch.expected_rows);
+  const all=[];
+  const readPage=async after=>{
+   const block=await get('rpc/iis_deadstock_page',{p_batch:batch.id,p_snapshot:date,p_after:after});ensure();
+   if(!Array.isArray(block))throw Error('Respons Detail tidak valid.');
+   let prev=after;
+   for(const row of block){
+    const n=Number(row.row_no);if(!Number.isSafeInteger(n)||n<=prev)throw Error('Cursor data tidak valid.');prev=n;
+    if(a.role==='store'&&String(row.site)!==String(a.site))throw Error('Akses Site tidak sesuai.');
+   }
+   return block;
+  };
+  if(a.role!=='store'&&Number.isSafeInteger(total)&&total>0&&total<=150000){
+   // The published master has unique, contiguous row_no 1..expected_rows.
+   // Independent 500-row ranges allow bounded parallel reads; trim rows to their
+   // assigned range even if a user's RLS excludes a subset of those rows.
+   const slots=Math.ceil(total/500),parts=new Array(slots);
+   let next=0,done=0;
+   async function worker(){
+    while(next<slots){
+     const i=next++,after=i*500,end=Math.min(total,after+500);
+     const block=await readPage(after);
+     parts[i]=block.filter(row=>Number(row.row_no)<=end);
+     done++;jobMessage(date,job,'Menyiapkan Deadstock… '+Math.min(99,Math.floor(done/slots*100))+'%');
+    }
+   }
+   await Promise.all(Array.from({length:Math.min(3,slots)},worker));
+   for(const part of parts)all.push(...part);
+  }else{
+   // Store accounts have sparse row_no after RLS filtering: cursor through
+   // their own visible rows only, avoiding a request for each global range.
+   let after=0;
+   for(;;){
+    const block=await readPage(after);if(!block.length)break;
+    all.push(...block);after=Number(block.at(-1).row_no);
+    jobMessage(date,job,'Menyiapkan Deadstock…');
+    if(all.length>150000)throw Error('Batas 150.000 baris terlampaui.');
+    if(block.length<500)break;
+   }
+  }
+  // Confirm master did not change while fetching, so no mixed versions appear.
+  const active=await get('iis_deadstock_batch?'+new URLSearchParams({select:'id',status:'eq.active',effective_date:'lte.'+date,order:'effective_date.desc',limit:'1'}));
+  ensure();
+  if(active?.[0]?.id!==batch.id)throw Error('Master Deadstock berubah saat dibaca. Klik Refresh.');
+  const headers=batch.headers.map(String);
+  return {date,headers,rows:all.map(r=>model(r,headers)),note:'Snapshot: '+date+' · Master Deadstock: '+batch.effective_date};
+ })().then(value=>{
+  ensure();datasetCache.set(date,value);
+  while(datasetCache.size>3)datasetCache.delete(datasetCache.keys().next().value);
+  return value;
+ }).catch(err=>{controller.abort();throw err;}).finally(()=>{if(pending.get(date)===job)pending.delete(date);});
+ return job.promise;
+}
+function showDataset(value){
+ data=value;msg(data.note);
+ if(!data.headers.length){filtered=[];summaryRows=[];$d('summary').innerHTML='<p>Belum ada master Deadstock.</p>';$d('detail').innerHTML='';$d('coverage').textContent='';$d('export').disabled=true;$d('count').textContent='';$d('page').textContent='';$d('prev').disabled=true;$d('next').disabled=true;return;}
+ paint();
+}
+async function load(force=false){
+ const a=updateAuth(),date=$d('date').value;
+ if(current!=='read'||!a||!date)return;
+ const n=++loading;
+ if(!force&&datasetCache.has(date)){
+  if(data?.date!==date)page=0;
+  showDataset(datasetCache.get(date));return;
+ }
+ data=null;filtered=[];summaryRows=[];$d('summary').replaceChildren();$d('detail').replaceChildren();$d('coverage').textContent='';$d('export').disabled=true;$d('count').textContent='';page=0;
+ msg(pending.get(date)?.message||'Menyiapkan data Deadstock…');
+ try{
+  const value=await requestDataset(a,date,force);
+  if(n!==loading||current!=='read'||$d('date').value!==date)return;
+  showDataset(value);
  }catch(e){if(n===loading&&current==='read')msg('Gagal memuat Deadstock: '+e.message);}
+}
+function prefetchLatest(){
+ const a=updateAuth();
+ if(!a||document.body.classList.contains('iis-main-locked')||uploadBusy)return;
+ const date=String(window.IIS2246CloudDates?.[0]||$('history')?.options?.[0]?.value||'');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+ // Don't compete with initial Inventory downloads, unless user explicitly opens Deadstock.
+ if(window.IISLoadUI?.active()||current==='upload')return;
+ const key=identity+'|'+date;
+ if(prefetchTried===key||datasetCache.has(date)||pending.has(date))return;
+ prefetchTried=key;
+ void requestDataset(a,date).catch(()=>{}); // Explicit opening or Refresh can retry after error.
 }
 function isDisplay(b){return up(b.zone)==='SALES AREA'&&!/^(SA-TR|SA-BO)/.test(up(b.bin));}
 function quantities(r){const bins=r.bins.filter(b=>iisNewMatch('ds-bin',clean(b.bin)||'-'));if(!r.covered)return {q:null,d:null,status:'Snapshot belum tersedia'};if(r.mapped===false)return {q:null,d:null,status:'SKU belum ditemukan'};
@@ -3302,19 +3412,33 @@ async function upload(){const a=updateAuth(),file=$d('upload-file').files[0],dat
  try{status.textContent='Memvalidasi file…';const parsed=parseWorkbook(XLSX.read(await file.arrayBuffer(),{type:'array'}));verify(a);if(!confirm('Upload '+parsed.rows.length.toLocaleString('id-ID')+' baris Deadstock untuk tanggal '+date+'? Master aktif tanggal yang sama diganti hanya jika semua baris berhasil.'))return;
  const result=await api(a,'iis_deadstock_batch?select=id',{effective_date:date,headers:parsed.headers,expected_rows:parsed.rows.length,file_name:file.name.slice(0,255)},'return=representation');id=result?.[0]?.id;if(!id)throw Error('ID draft tidak dikembalikan.');
  for(let i=0;i<parsed.rows.length;i+=250){await api(a,'iis_deadstock_row',parsed.rows.slice(i,i+250).map(r=>({...r,batch_id:id})),'return=minimal');status.textContent='Upload: '+Math.min(i+250,parsed.rows.length).toLocaleString('id-ID')+' / '+parsed.rows.length.toLocaleString('id-ID');}
- const result2=await api(a,'rpc/iis_deadstock_publish',{p_batch:id});if(!result2?.success||Number(result2.rows)!==parsed.rows.length)throw Error('Publikasi belum terkonfirmasi.');datasetCache.clear();status.textContent='Berhasil: '+result2.rows.toLocaleString('id-ID')+' baris Deadstock aktif untuk '+date+'. Histori tanggal lain tetap tersimpan.';$d('upload-file').value='';
+ const result2=await api(a,'rpc/iis_deadstock_publish',{p_batch:id});if(!result2?.success||Number(result2.rows)!==parsed.rows.length)throw Error('Publikasi belum terkonfirmasi.');discardCache();data=null;status.textContent='Berhasil: '+result2.rows.toLocaleString('id-ID')+' baris Deadstock aktif untuk '+date+'. Histori tanggal lain tetap tersimpan.';$d('upload-file').value='';
  }catch(e){if(sessionKey(a)===sessionKey(aSession()))status.textContent='Upload belum terkonfirmasi: '+e.message+(id?' · Draft '+id+'. Periksa status sebelum mencoba ulang.':'');}finally{uploadBusy=false;$d('upload-go').disabled=false;}
+}
+function groupUploadNav(nav){
+ const ids=['[data-mode="Master Data"]','[data-mode="Upload Inventory"]','#ds-nav-upload','[data-mode="Master Upload"]','#iis-um-nav'];
+ const buttons=ids.map(sel=>nav.querySelector(sel));if(buttons.some(b=>!b)||nav.querySelector('#iis-upload-nav'))return;
+ const group=document.createElement('div');group.id='iis-upload-nav';group.hidden=true;
+ group.innerHTML='<button type="button" class="iis-upload-toggle" aria-expanded="false" aria-controls="iis-upload-subnav"><span>Upload</span><span class="iis-upload-arrow" aria-hidden="true">▾</span></button><div id="iis-upload-subnav" class="iis-upload-subnav" hidden></div>';
+ buttons[0].before(group);
+ const toggle=group.querySelector('.iis-upload-toggle'),sub=group.querySelector('.iis-upload-subnav');
+ for(const b of buttons)sub.appendChild(b);
+ toggle.addEventListener('click',()=>{sub.hidden=!sub.hidden;toggle.setAttribute('aria-expanded',String(!sub.hidden));});
 }
 function init(){
  const nav=$('nav'),read=document.createElement('button'),write=document.createElement('button');read.id='ds-nav-read';read.type='button';read.dataset.dsNav='read';read.textContent='Deadstock Monitoring';write.id='ds-nav-upload';write.type='button';write.dataset.dsNav='upload';write.textContent='Upload Deadstock';write.hidden=true;
  nav.querySelector('.iis-aging-nav-block')?.insertAdjacentElement('afterend',read);if(!read.isConnected)nav.querySelector('[data-mode="Damage Monitoring"]').insertAdjacentElement('afterend',read);
  nav.querySelector('[data-mode="Upload Inventory"]').insertAdjacentElement('afterend',write);
+ groupUploadNav(nav);
  $d('filters').innerHTML='<label>Snapshot Date<select id="ds-date"></select></label>'+fields.map(([k,label])=>'<label>'+label+'<select id="ds-'+k+'"></select></label>').join('')+'<label>SKU Code / Generic / Product Name<input id="ds-search" placeholder="Cari SKU / Generic / Artikel..." autocomplete="off"></label>';
  document.addEventListener('click',e=>{const navBtn=e.target.closest('#nav [data-ds-nav]');if(navBtn){/* let existing capture handlers close User Management, then open custom view */queueMicrotask(()=>open(navBtn.dataset.dsNav));return;}if(e.target.closest('#nav [data-mode],#nav [data-aging-scope],#iis-um-nav')){if(current)leave();}},true);
  const prev=window.render;window.render=function(...args){const result=prev.apply(this,args);updateAuth();if(current){hideOld();if(current==='read')syncDates();}return result;};
  $d('date').onchange=()=>{page=0;load()};$d('search').oninput=()=>{page=0;paint()};$d('reset').onclick=reset;$d('refresh').onclick=()=>load(true);$d('filter-toggle').onclick=()=>{$d('filter-panel').hidden=!$d('filter-panel').hidden};$d('size').onchange=()=>{page=0;drawDetail()};$d('prev').onclick=()=>{page--;drawDetail()};$d('next').onclick=()=>{page++;drawDetail()};$d('export').onclick=exportData;
  $d('detail').onclick=e=>{const b=e.target.closest('[data-ds-row]');if(b){const r=filtered[Number(b.dataset.dsRow)];if(r)window.IISDeadstockPhoto?.(r.sku,r.description,r.cross_site);}};
  $d('upload-date').value=today();$d('upload-go').onclick=upload;updateAuth();setInterval(updateAuth,750);
+ window.addEventListener('iis-2246-signedout',()=>{clearSession();const group=document.getElementById('iis-upload-nav');if(group){group.hidden=true;group.querySelector('.iis-upload-subnav').hidden=true;group.querySelector('.iis-upload-toggle').setAttribute('aria-expanded','false');}});
+ // Once per date/session (not per click); same in-flight fetch is shared with the menu.
+ setInterval(prefetchLatest,1500);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
@@ -3331,5 +3455,21 @@ body.iis-main-locked #iis-user-management,body.iis-readonly-user #iis-um-nav{dis
 #iis-um-msg[data-kind=error]{color:#a52930}#iis-um-msg[data-kind=success]{color:#157343}#iis-um-msg[data-kind=warning]{color:#8c5a17}
 #iis-um-dialog{max-width:min(430px,calc(100vw - 32px));width:100%;border:1px solid #d4e1ed;border-radius:14px;padding:22px;color:#102b50;box-shadow:0 20px 90px #05152c80}
 #iis-um-dialog::backdrop{background:#071c36a0}#iis-um-dialog label{display:flex;flex-direction:column;gap:5px;margin:12px 0;font-size:12px;font-weight:600}#iis-um-dialog input{width:100%}
+</style>
+<style id="iis-upload-menu-and-deadstock-summary">
+#iis-upload-nav{margin-top:22px;padding-top:14px;border-top:1px solid #7190ba55;min-width:0;width:100%}
+#iis-upload-nav[hidden],body.iis-main-locked #iis-upload-nav,body.iis-readonly-user #iis-upload-nav{display:none!important}
+#nav .iis-upload-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;font-weight:750}
+#nav .iis-upload-arrow{font-size:12px;margin-left:8px;transition:transform .15s ease}
+#nav .iis-upload-toggle[aria-expanded="true"] .iis-upload-arrow{transform:rotate(180deg)}
+#nav .iis-upload-subnav{display:grid;gap:3px;margin:0 0 8px 8px;padding:0 0 0 10px;border-left:2px solid #ff7900}
+#nav .iis-upload-subnav[hidden],#nav .iis-upload-subnav button[hidden]{display:none!important}
+#nav .iis-upload-subnav button{width:100%;font-size:12px;padding:9px 12px;text-align:left;margin:0}
+#iis-upload-nav:has(.iis-upload-subnav .active)>.iis-upload-toggle{background:#0d3b75;border-left-color:#ff8200}
+#ds-summary table{width:100%;min-width:1050px}
+#ds-summary thead th{white-space:normal!important;line-height:1.25;vertical-align:middle}
+#ds-summary tbody td:nth-child(2){white-space:normal;min-width:165px}
+#ds-summary tbody td:nth-child(n+3){text-align:center}
+@media(max-width:750px){#iis-upload-nav{width:auto;margin-top:10px;padding-top:6px}}
 </style>
 </body></html>
