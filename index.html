@@ -3109,6 +3109,7 @@ const finish=(key,ok)=>{if(!jobs.has(key))return;if(ok){set(key,100,'Data siap d
 window.IISLoadUI={start(key,msg){jobs.delete(key);set(key,0,msg);},progress(p,msg){if(jobs.has('main'))set('main',p,msg,jobs.get('main').bg);},message(key,msg){if(jobs.has(key)&&!/^⚠|^❌/.test(msg))set(key,jobs.get(key).p,msg,jobs.get(key).bg);},background(){if(jobs.has('main'))set('main',jobs.get('main').p,jobs.get('main').msg,true);},history(msg){const m=msg.match(/([\d.]+)\s*\/\s*([\d.]+)\s*baris/);let p=m?Math.min(95,10+85*Number(m[1].replace(/\./g,''))/Math.max(1,Number(m[2].replace(/\./g,'')))):msg.startsWith('Menghitung')?97:5;set('history',p,msg);},finish,clear(){jobs.clear();paint();},active(){return jobs.size>0;}};
 })();
 </script>
+<!-- IIS Deadstock revision: grouped headers, legacy numeric cells, per-site generic coverage -->
 <script id="iis-deadstock-module">
 (()=>{'use strict';
 const $d=id=>document.getElementById('ds-'+id), clean=v=>String(v??'').trim(), canon=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,''), up=v=>clean(v).toUpperCase();
@@ -3125,6 +3126,7 @@ function syncDates(){const old=$d('date').value, dates=[...new Set([...($('histo
 function open(which){const a=updateAuth();if(!a||document.body.classList.contains('iis-main-locked')||(which==='upload'&&a.role!=='admin'))return;current=which;hideOld();$d('screen').hidden=which!=='read';$d('upload').hidden=which!=='upload';if(which==='read'){syncDates();load();}}
 function getCell(row,headers,names){const i=headers.findIndex(h=>names.includes(canon(h)));return i<0?'':row.cells[i];}
 function model(row,headers){const cell=names=>clean(getCell(row,headers,names));return {...row,
+ generic:clean(row.generic)||cell(['genericcode','generic'])||'',
  branch:clean(row.branch)||cell(['branch'])||'-',location:clean(row.location)||cell(['sitedesc','sitename','location'])||row.site,
  brand:clean(row.brand)||cell(['brand'])||'-',classification:clean(row.classification)||cell(['prodclass','productclassification'])||'-',
  mc3:clean(row.mc3)||cell(['lv3','mclv3','mclevel3'])||'-',mc4:clean(row.mc4)||cell(['lv4','mclv4','mclevel4'])||'-',
@@ -3158,36 +3160,112 @@ function quantities(r){const bins=r.bins.filter(b=>iisNewMatch('ds-bin',clean(b.
 const productKeys=fields.filter(([k])=>k!=='bin').map(([k])=>k);
 function match(r,skip){return productKeys.every(k=>k===skip||iisNewMatch('ds-'+k,clean(r[k])||'-'))&&(skip==='bin'||!iisNewActive('ds-bin')||r.bins.some(b=>iisNewMatch('ds-bin',clean(b.bin)||'-')));}
 function reset(){for(const [k] of fields)delete iisNewFilters['ds-'+k];$d('search').value='';page=0;paint();}
+function makeSummary(list){
+ const groups=new Map();
+ const empty=(branch,location)=>({Branch:branch,Location:location,'Stock On Hand':0,'Qty Display':0,'SKU Not Displayed':0,'SKU Displayed':0,'Total SKU':0,'% SKU Display':'—','Generic Not Displayed':0,'Generic Displayed':0,'Total Generic':0,'% Generic Display':'—'});
+ const numeric=['Stock On Hand','Qty Display','SKU Not Displayed','SKU Displayed','Total SKU','Generic Not Displayed','Generic Displayed','Total Generic'];
+ const genericColumns=['Generic Not Displayed','Generic Displayed','Total Generic','% Generic Display'];
+ for(const r of list){
+  let g=groups.get(r.site);if(!g){g={row:empty(r.branch,r.site+' - '+r.location),generic:new Map(),unknown:0,missingGeneric:0};groups.set(r.site,g);}
+  if(r.q===null){g.unknown++;continue;}
+  const v=g.row;v['Stock On Hand']+=r.q;v['Qty Display']+=r.d;
+  if(r.status==='Displayed')v['SKU Displayed']++;
+  if(r.status==='Not Displayed')v['SKU Not Displayed']++;
+  // Count each generic once per site; a displayed colour makes its generic displayed.
+  // Use the same eligible article rows as SKU coverage, excluding no-stock/negative-stock.
+  if(r.status==='Displayed'||r.status==='Not Displayed'){
+   const code=up(r.generic);
+   if(!code||['-','—','N/A','NULL'].includes(code)){g.missingGeneric++;continue;}
+   g.generic.set(code,(g.generic.get(code)||false)||r.status==='Displayed');
+  }
+ }
+ const rows=[...groups.values()].sort((a,b)=>a.row.Branch.localeCompare(b.row.Branch)||a.row.Location.localeCompare(b.row.Location));
+ const grand={row:empty('ALL','Grand Total'),unknown:0,missingGeneric:0};
+ const percent=(n,d)=>d?(100*n/d).toFixed(2)+'%':'—';
+ for(const g of rows){
+  const v=g.row;
+  v['Total SKU']=v['SKU Displayed']+v['SKU Not Displayed'];
+  for(const displayed of g.generic.values())v[displayed?'Generic Displayed':'Generic Not Displayed']++;
+  v['Total Generic']=v['Generic Displayed']+v['Generic Not Displayed'];
+  for(const k of numeric)grand.row[k]+=v[k];
+  grand.unknown+=g.unknown;grand.missingGeneric+=g.missingGeneric;
+ }
+ const results=(rows.length?[...rows,grand]:[]).map(g=>{
+  const x={...g.row};
+  x['% SKU Display']=percent(x['SKU Displayed'],x['Total SKU']);
+  x['% Generic Display']=percent(x['Generic Displayed'],x['Total Generic']);
+  if(g.unknown)for(const k of [...numeric,'% SKU Display','% Generic Display'])x[k]='—';
+  else if(g.missingGeneric)for(const k of genericColumns)x[k]='—';
+  return x;
+ });
+ return {rows:results,unknown:grand.unknown,missingGeneric:grand.missingGeneric};
+}
+function summaryTable(rows){
+ if(!rows.length)return '<p>Tidak ada data.</p>';
+ const keys=Object.keys(rows[0]);
+ const labels={'% SKU Display':'%SKU_Display','% Generic Display':'%Generic_Display'};
+ const isPct=k=>k==='% SKU Display'||k==='% Generic Display';
+ return '<table class="iis-aligned-display-pct"><thead><tr>'+keys.map(k=>'<th'+(isPct(k)?' class="iis-pct-cell"':'')+'>'+esc(labels[k]||k)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr'+(r.Location==='Grand Total'?' class="grand"':'')+'>'+keys.map(k=>{const c=percentColor(k,r[k]);return '<td class="'+(isPct(k)?'iis-pct-cell':'')+(c?' grade':'')+'"'+(c?' style="background:'+c[0]+';color:'+c[1]+'"':'')+'>'+esc(fmt(r[k]))+'</td>';}).join('')+'</tr>').join('')+'</tbody></table>';
+}
 function paint(){if(!data||current!=='read')return;const q=up($d('search').value),all=data.rows,cb=()=>{page=0;paint()};for(const [k] of fields){const scope=all.filter(r=>match(r,k)),vals=k==='bin'?scope.flatMap(r=>r.bins.map(b=>clean(b.bin)||'-')):scope.map(r=>clean(r[k])||'-');iisNewWidget('ds-'+k,vals,cb,k==='site'?v=>{const r=all.find(x=>x.site===v);return r?v+' - '+r.location:v}:v=>v);}
  filtered=all.filter(r=>match(r)&&(!q||up([r.sku,r.generic,r.description].join(' ')).includes(q))).map(r=>({...r,...quantities(r)}));
- const groups=new Map();for(const r of filtered){const k=r.site;let g=groups.get(k);if(!g){g={Branch:r.branch,Location:r.site+' - '+r.location,'Stock On Hand':0,'Qty Display':0,'SKU Not Displayed':0,'SKU Displayed':0,'Total SKU':0,'% SKU Display':'—',unknown:0};groups.set(k,g);}if(r.q===null){g.unknown++;continue;}g['Stock On Hand']+=r.q;g['Qty Display']+=r.d;if(r.status==='Displayed')g['SKU Displayed']++;if(r.status==='Not Displayed')g['SKU Not Displayed']++;g['Total SKU']=g['SKU Displayed']+g['SKU Not Displayed'];}
- const rows=[...groups.values()].sort((a,b)=>a.Branch.localeCompare(b.Branch)||a.Location.localeCompare(b.Location));const total={Branch:'ALL',Location:'Grand Total','Stock On Hand':0,'Qty Display':0,'SKU Not Displayed':0,'SKU Displayed':0,'Total SKU':0,'% SKU Display':'—',unknown:0};
- for(const g of rows)for(const k of Object.keys(total))if(typeof total[k]==='number')total[k]+=g[k];
- summaryRows=(rows.length?[...rows,total]:[]).map(g=>{const x={...g,'% SKU Display':g['Total SKU']?(100*g['SKU Displayed']/g['Total SKU']).toFixed(2)+'%':'—'};delete x.unknown;if(g.unknown){x['Stock On Hand']='—';x['Qty Display']='—';x['SKU Not Displayed']='—';x['SKU Displayed']='—';x['Total SKU']='—';x['% SKU Display']='—';}return x;});
- $d('summary').innerHTML=table(summaryRows);$d('coverage').textContent=total.unknown?total.unknown+' SKU belum dapat dinilai karena snapshot site atau pemetaan SKU belum tersedia. Nilai summary site tersebut dan grand total ditahan.':'Total SKU summary hanya artikel Displayed / Not Displayed; No Stock dan stok negatif tetap ada di Detail.';
+ const summary=makeSummary(filtered);summaryRows=summary.rows;
+ $d('summary').innerHTML=summaryTable(summaryRows);
+ const notes=['Total SKU dan Generic hanya artikel Displayed / Not Displayed; No Stock dan stok negatif tetap ada di Detail. Generic dihitung unik per Site.'];
+ if(summary.unknown)notes.push(summary.unknown+' SKU belum dapat dinilai karena snapshot site atau pemetaan SKU belum tersedia. Summary site tersebut dan grand total ditahan.');
+ if(summary.missingGeneric)notes.push(summary.missingGeneric+' SKU aktif belum memiliki Generic Code; summary Generic site terkait dan grand total ditahan.');
+ $d('coverage').textContent=notes.join(' ');
  $d('export').disabled=false;drawDetail();}
 function detailColumns(){
  const dateLabel=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(data.date+'T00:00:00Z'));
  const originals=data.headers.flatMap((label,index)=>{
-  const key=canon(label),text=String(label).trim();
+  const key=canon(label),text=String(label).replace(/\s+/g,' ').trim();
   if(['statusdisplay','qtydisplay','stockonhandsnapshot'].includes(key)||/^stok\s+(?:\d{1,2}\s+[a-z]+\s+\d{4}|\d{4}-\d{2}-\d{2})$/i.test(text))return [];
   // Existing batches may contain extra formatted, empty columns. Never drop a nonempty column.
   if(/^kolom\s+\d+$/i.test(text)&&data.rows.every(r=>!clean(r.cells[index])))return [];
   const split=text.match(/^((?:week\s*\d+|latest sales).*?)\s*\|\s*(.+)$/i);
-  const group=split?split[1].trim():'',metric=split?split[2].trim():text;
+  const group=split?split[1].trim().replace(/^week\s*(\d+)\s*/i,'Week $1 ').trim().replace(/^latest sales$/i,'Latest Sales'):'',metric=split?split[2].trim():text;
   const format=canon(metric)==='salesbaseline'||canon(metric)==='salesthrubaseline'?'percent':group&&canon(metric)==='salesvalue'?'currency':'';
   return [{label:metric,group,index,format}];
  });
  return [...originals,{label:'Status Display',field:'status'},{label:'Stok '+dateLabel,field:'q'},{label:'Qty Display',field:'d'}];
 }
+// Older uploads saved formatted cell values as text. Later uploads preserve raw numbers.
+function numericSource(v){
+ if(typeof v==='number')return Number.isFinite(v)?v:null;
+ let s=clean(v).replace(/[\s\u00a0\u202f]/g,'');
+ if(!/^[+-]?(?:\d+(?:[.,]\d+)*|[.,]\d+)$/.test(s))return null;
+ const comma=s.lastIndexOf(','),dot=s.lastIndexOf('.');
+ if(comma>=0&&dot>=0){
+  // The rightmost separator is the decimal mark in localized input.
+  s=comma>dot?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');
+ }else if(comma>=0||dot>=0){
+  const mark=comma>=0?',':'.',parts=s.split(mark);
+  if(parts.length>2){if(parts.slice(1).every(p=>p.length===3))s=parts.join('');else return null;}
+  else if(mark===',')s=s.replace(',','.');
+ }
+ const n=Number(s);return Number.isFinite(n)?n:null;
+}
 function detailValues(r,columns){return columns.map(c=>{
  if(c.field)return r[c.field]??'—';
  const v=r.cells[c.index]??'';
- // Source workbook stores Sales VALUE in thousands (659 = 659,000 IDR).
- if(c.format==='currency'&&typeof v==='number'&&Number.isFinite(v))return Math.round(v*1000*100)/100;
+ if(c.format==='percent'){
+  const percentText=typeof v==='string'&&/%\s*$/.test(v);
+  const n=numericSource(percentText?v.replace(/%\s*$/,''):v);
+  return n===null?v:percentText?n/100:n;
+ }
+ // Source workbook stores ALL weekly / Latest Sales VALUE metrics in thousands.
+ if(c.format==='currency'){
+  const n=numericSource(v);
+  return n===null?v:Math.round(n*1000*100)/100;
+ }
  return v;
 });}
-function detailText(v,c){if(c.format==='percent'&&typeof v==='number'&&Number.isFinite(v))return v.toLocaleString('id-ID',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2});return fmt(v);}
+function detailText(v,c){
+ if(c.format==='percent'&&typeof v==='number'&&Number.isFinite(v))return v.toLocaleString('id-ID',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2});
+ if(c.format==='currency'&&typeof v==='number'&&Number.isFinite(v))return v.toLocaleString('id-ID',{maximumFractionDigits:2});
+ return fmt(v);
+}
 function headerLayout(columns){
  const top=[],bottom=[],merges=[];
  for(let i=0;i<columns.length;){const c=columns[i];if(c.group){let end=i+1;while(end<columns.length&&columns[end].group===c.group)end++;top.push({label:c.group,span:end-i,group:true});for(let j=i;j<end;j++)bottom.push(columns[j].label);if(end-i>1)merges.push({s:{r:0,c:i},e:{r:0,c:end-1}});i=end;}else{top.push({label:c.label,span:1,group:false});merges.push({s:{r:0,c:i},e:{r:1,c:i}});i++;}}
