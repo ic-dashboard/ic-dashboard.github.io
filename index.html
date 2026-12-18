@@ -143,7 +143,7 @@ table.iis-aligned-display-pct td:nth-last-child(-n+2):not(.iis-pct-cell) {
 </section>
 <style id="iis-deadstock-style">
 #ds-screen[hidden],#ds-upload[hidden],#ds-nav-upload[hidden],body.iis-main-locked #ds-screen,body.iis-main-locked #ds-upload,body.iis-readonly-user #ds-nav-upload{display:none!important}
-#ds-screen .scroll{max-height:540px;overflow:auto}#ds-screen td,#ds-screen th{white-space:nowrap}#ds-screen th{position:sticky;top:0;z-index:2}#ds-screen .ds-photo{font:inherit;color:#175ca5;cursor:pointer;border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:3px}#ds-screen .ds-good{background:#e0f3e7;color:#17653b;font-weight:700}#ds-screen .ds-bad{background:#ffdddd;color:#a61f27;font-weight:700}#ds-message,#ds-coverage,#ds-upload-msg{white-space:pre-wrap;color:#49627c;font-size:12px}#ds-upload label{display:flex;flex-direction:column;gap:6px;max-width:520px;margin:14px 0}#ds-upload-file{width:100%}
+#ds-screen .scroll{max-height:540px;overflow:auto}#ds-screen td,#ds-screen th{white-space:nowrap}#ds-screen th{position:sticky;top:0;z-index:2}#ds-detail thead{position:sticky;top:0;z-index:4}#ds-detail thead th{position:static!important;vertical-align:middle}#ds-detail .ds-week-head,#ds-detail .ds-week-metric{background:#0b2346!important;color:#fff!important;border:1px solid #52677f!important;text-align:center!important}#ds-detail .ds-week-head{font-weight:700}#ds-screen .ds-photo{font:inherit;color:#175ca5;cursor:pointer;border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:3px}#ds-screen .ds-good{background:#e0f3e7;color:#17653b;font-weight:700}#ds-screen .ds-bad{background:#ffdddd;color:#a61f27;font-weight:700}#ds-message,#ds-coverage,#ds-upload-msg{white-space:pre-wrap;color:#49627c;font-size:12px}#ds-upload label{display:flex;flex-direction:column;gap:6px;max-width:520px;margin:14px 0}#ds-upload-file{width:100%}
 </style>
 <section id="ds-screen" hidden>
 <div class="module-tools"><div class="results-counter" id="ds-count"></div><div class="tool-actions"><button type="button" id="ds-refresh">↻ Refresh</button><select id="ds-size" aria-label="Jumlah baris"><option value="25">25 Entries</option><option value="50">50 Entries</option><option value="100">100 Entries</option></select><button type="button" id="ds-filter-toggle">☷ Filter</button><button type="button" id="ds-export" disabled>⇩ Export Excel</button></div></div>
@@ -3129,7 +3129,7 @@ function model(row,headers){const cell=names=>clean(getCell(row,headers,names));
  brand:clean(row.brand)||cell(['brand'])||'-',classification:clean(row.classification)||cell(['prodclass','productclassification'])||'-',
  mc3:clean(row.mc3)||cell(['lv3','mclv3','mclevel3'])||'-',mc4:clean(row.mc4)||cell(['lv4','mclv4','mclevel4'])||'-',
  performance:iisPerformanceLabel(up(row.performance||cell(['productperformance'])||'-')),
- description:clean(row.description)||cell(['skudesc','skuname','description'])||'',bins:Array.isArray(row.bins)?row.bins:[]};}
+ description:cell(['skudesc','skuname','description'])||clean(row.description)||'',bins:Array.isArray(row.bins)?row.bins:[]};}
 async function load(force=false){const a=updateAuth(),date=$d('date').value;if(current!=='read'||!a||!date)return;
  const n=++loading,k=date;data=null;filtered=[];summaryRows=[];$d('summary').replaceChildren();$d('detail').replaceChildren();$d('export').disabled=true;$d('count').textContent='';page=0;
  if(!force&&datasetCache.has(k)){data=datasetCache.get(k);msg(data.note);paint();return;}
@@ -3151,7 +3151,7 @@ async function load(force=false){const a=updateAuth(),date=$d('date').value;if(c
  }catch(e){if(n===loading&&current==='read')msg('Gagal memuat Deadstock: '+e.message);}
 }
 function isDisplay(b){return up(b.zone)==='SALES AREA'&&!/^(SA-TR|SA-BO)/.test(up(b.bin));}
-function quantities(r){const bins=r.bins.filter(b=>iisNewMatch('ds-bin',clean(b.bin)||'-'));if(!r.covered)return {q:null,d:null,status:'Snapshot belum tersedia'};
+function quantities(r){const bins=r.bins.filter(b=>iisNewMatch('ds-bin',clean(b.bin)||'-'));if(!r.covered)return {q:null,d:null,status:'Snapshot belum tersedia'};if(r.mapped===false)return {q:null,d:null,status:'SKU belum ditemukan'};
  const q=bins.reduce((t,b)=>t+(Number(b.q)||0),0),d=bins.reduce((t,b)=>t+(isDisplay(b)?Number(b.q)||0:0),0);
  return {q,d,status:d>0?'Displayed':q>0?'Not Displayed':q===0?'No Stock':'Negative Stock'};
 }
@@ -3164,24 +3164,45 @@ function paint(){if(!data||current!=='read')return;const q=up($d('search').value
  const rows=[...groups.values()].sort((a,b)=>a.Branch.localeCompare(b.Branch)||a.Location.localeCompare(b.Location));const total={Branch:'ALL',Location:'Grand Total','Stock On Hand':0,'Qty Display':0,'SKU Not Displayed':0,'SKU Displayed':0,'Total SKU':0,'% SKU Display':'—',unknown:0};
  for(const g of rows)for(const k of Object.keys(total))if(typeof total[k]==='number')total[k]+=g[k];
  summaryRows=(rows.length?[...rows,total]:[]).map(g=>{const x={...g,'% SKU Display':g['Total SKU']?(100*g['SKU Displayed']/g['Total SKU']).toFixed(2)+'%':'—'};delete x.unknown;if(g.unknown){x['Stock On Hand']='—';x['Qty Display']='—';x['SKU Not Displayed']='—';x['SKU Displayed']='—';x['Total SKU']='—';x['% SKU Display']='—';}return x;});
- $d('summary').innerHTML=table(summaryRows);$d('coverage').textContent=total.unknown?total.unknown+' SKU belum dapat dinilai karena snapshot site tidak tersedia. Nilai summary site tersebut dan grand total ditahan.':'Total SKU summary hanya artikel Displayed / Not Displayed; No Stock dan stok negatif tetap ada di Detail.';
+ $d('summary').innerHTML=table(summaryRows);$d('coverage').textContent=total.unknown?total.unknown+' SKU belum dapat dinilai karena snapshot site atau pemetaan SKU belum tersedia. Nilai summary site tersebut dan grand total ditahan.':'Total SKU summary hanya artikel Displayed / Not Displayed; No Stock dan stok negatif tetap ada di Detail.';
  $d('export').disabled=false;drawDetail();}
 function detailColumns(){
  const dateLabel=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(data.date+'T00:00:00Z'));
  const originals=data.headers.flatMap((label,index)=>{
   const key=canon(label),text=String(label).trim();
-  // Old optional output columns are replaced by the live snapshot fields, not duplicated.
   if(['statusdisplay','qtydisplay','stockonhandsnapshot'].includes(key)||/^stok\s+(?:\d{1,2}\s+[a-z]+\s+\d{4}|\d{4}-\d{2}-\d{2})$/i.test(text))return [];
-  return [{label,index}];
+  // Existing batches may contain extra formatted, empty columns. Never drop a nonempty column.
+  if(/^kolom\s+\d+$/i.test(text)&&data.rows.every(r=>!clean(r.cells[index])))return [];
+  const split=text.match(/^((?:week\s*\d+|latest sales).*?)\s*\|\s*(.+)$/i);
+  const group=split?split[1].trim():'',metric=split?split[2].trim():text;
+  const format=canon(metric)==='salesbaseline'||canon(metric)==='salesthrubaseline'?'percent':group&&canon(metric)==='salesvalue'?'currency':'';
+  return [{label:metric,group,index,format}];
  });
  return [...originals,{label:'Status Display',field:'status'},{label:'Stok '+dateLabel,field:'q'},{label:'Qty Display',field:'d'}];
 }
-function detailValues(r,columns){return columns.map(c=>c.field?(r[c.field]??'—'):(r.cells[c.index]??''));}
-function drawDetail(){if(!data)return;const columns=detailColumns(),h=columns.map(c=>c.label),size=Number($d('size').value),pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages-1);const from=page*size,rows=filtered.slice(from,from+size);
- $d('count').textContent='Showing '+(rows.length?from+1:0)+' to '+(from+rows.length)+' of '+filtered.length.toLocaleString('id-ID')+' entries';$d('page').textContent=(page+1)+' / '+pages;$d('prev').disabled=page===0;$d('next').disabled=page===pages-1;
- $d('detail').innerHTML=rows.length?'<table><thead><tr>'+h.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,j)=>'<tr>'+detailValues(r,columns).map((v,i)=>{const k=canon(h[i]);return '<td'+(k==='statusdisplay'?' class="ds-status '+(r.status==='Displayed'?'ds-good':r.status==='Not Displayed'?'ds-bad':'')+'"':'')+'>'+(['sku','skucode','skudesc','skuname'].includes(k)?'<button type="button" class="ds-photo" data-ds-row="'+(from+j)+'" title="Lihat foto artikel">'+esc(v)+'</button>':esc(fmt(v)))+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>':'<p>Tidak ada data sesuai filter.</p>';
+function detailValues(r,columns){return columns.map(c=>{
+ if(c.field)return r[c.field]??'—';
+ const v=r.cells[c.index]??'';
+ // Source workbook stores Sales VALUE in thousands (659 = 659,000 IDR).
+ if(c.format==='currency'&&typeof v==='number'&&Number.isFinite(v))return Math.round(v*1000*100)/100;
+ return v;
+});}
+function detailText(v,c){if(c.format==='percent'&&typeof v==='number'&&Number.isFinite(v))return v.toLocaleString('id-ID',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2});return fmt(v);}
+function headerLayout(columns){
+ const top=[],bottom=[],merges=[];
+ for(let i=0;i<columns.length;){const c=columns[i];if(c.group){let end=i+1;while(end<columns.length&&columns[end].group===c.group)end++;top.push({label:c.group,span:end-i,group:true});for(let j=i;j<end;j++)bottom.push(columns[j].label);if(end-i>1)merges.push({s:{r:0,c:i},e:{r:0,c:end-1}});i=end;}else{top.push({label:c.label,span:1,group:false});merges.push({s:{r:0,c:i},e:{r:1,c:i}});i++;}}
+ return {top,bottom,merges};
 }
-function exportData(){if(!data||!window.XLSX)return;const columns=detailColumns(),h=columns.map(c=>c.label),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(summaryRows),'Summary');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([h,...filtered.map(r=>detailValues(r,columns))]),'Detail');XLSX.writeFile(wb,'Deadstock_'+data.date+'.xlsx');}
+function drawDetail(){if(!data)return;const columns=detailColumns(),header=headerLayout(columns),size=Number($d('size').value),pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages-1);const from=page*size,rows=filtered.slice(from,from+size);
+ $d('count').textContent='Showing '+(rows.length?from+1:0)+' to '+(from+rows.length)+' of '+filtered.length.toLocaleString('id-ID')+' entries';$d('page').textContent=(page+1)+' / '+pages;$d('prev').disabled=page===0;$d('next').disabled=page>=pages-1;
+ const head='<thead><tr>'+header.top.map(c=>c.group?'<th class="ds-week-head" colspan="'+c.span+'">'+esc(c.label)+'</th>':'<th rowspan="2">'+esc(c.label)+'</th>').join('')+'</tr><tr>'+header.bottom.map(x=>'<th class="ds-week-metric">'+esc(x)+'</th>').join('')+'</tr></thead>';
+ $d('detail').innerHTML=rows.length?'<table>'+head+'<tbody>'+rows.map((r,j)=>'<tr>'+detailValues(r,columns).map((v,i)=>{const c=columns[i],k=canon(c.label);return '<td'+(k==='statusdisplay'?' class="ds-status '+(r.status==='Displayed'?'ds-good':r.status==='Not Displayed'?'ds-bad':'')+'"':'')+'>'+(['sku','skucode','skudesc','skuname'].includes(k)?'<button type="button" class="ds-photo" data-ds-row="'+(from+j)+'" title="Lihat foto artikel">'+esc(v)+'</button>':esc(detailText(v,c)))+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>':'<p>Tidak ada data sesuai filter.</p>';
+}
+function exportData(){if(!data||!window.XLSX)return;const columns=detailColumns(),layout=headerLayout(columns),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(summaryRows),'Summary');
+ const top=columns.map((c,i)=>c.group?(i>0&&columns[i-1].group===c.group?'':c.group):c.label),bottom=columns.map(c=>c.group?c.label:'');
+ const sheet=XLSX.utils.aoa_to_sheet([top,bottom,...filtered.map(r=>detailValues(r,columns))]);sheet['!merges']=layout.merges;
+ for(let i=0;i<columns.length;i++){const c=columns[i];if(!c.format)continue;for(let j=2;j<filtered.length+2;j++){const cell=sheet[XLSX.utils.encode_cell({r:j,c:i})];if(cell?.t==='n')cell.z=c.format==='percent'?'0.00%':'#,##0';}}
+ XLSX.utils.book_append_sheet(wb,sheet,'Detail');XLSX.writeFile(wb,'Deadstock_'+data.date+'.xlsx');}
 function parseWorkbook(wb){const sh=wb.Sheets[wb.SheetNames[0]],display=XLSX.utils.sheet_to_json(sh,{header:1,raw:false,defval:'',blankrows:true}),rawData=XLSX.utils.sheet_to_json(sh,{header:1,raw:true,defval:'',blankrows:true});
  if(!display.length)throw Error('Sheet kosong.');
  const head=display.slice(0,15).findIndex(r=>r.some(x=>['site','sitecode'].includes(canon(x)))&&r.some(x=>['sku','skucode'].includes(canon(x))));if(head<0)throw Error('Header Site dan SKU tidak ditemukan di 15 baris awal.');
@@ -3189,7 +3210,7 @@ function parseWorkbook(wb){const sh=wb.Sheets[wb.SheetNames[0]],display=XLSX.uti
  let first=head+1;const second=display[first]||[];
  // Two-level header: group row contains Week / Latest Sales, row below has metric names and no Site/SKU.
  if(!clean(second[siteCol])&&!clean(second[skuCol])&&second.some(x=>/sales|stock|status|balance|prod/i.test(String(x)))&&display[head].some(x=>/week|latest sales/i.test(String(x))))first++;
- const cols=Math.max(...display.slice(head,first).map(r=>r.length));if(cols<2||cols>200)throw Error('Jumlah kolom tidak valid.');
+ let cols=Math.max(...display.slice(head,first).map(r=>r.length));while(cols>2&&display.every((r,i)=>i<head||!clean(r[cols-1])))cols--;if(cols<2||cols>200)throw Error('Jumlah kolom tidak valid.');
  const merged=display.slice(head,first).map(r=>Array.from({length:cols},(_,i)=>clean(r[i])));for(const m of sh['!merges']||[]){if(m.s.r<head||m.s.r>=first)continue;const value=clean(display[m.s.r]?.[m.s.c]);for(let r=m.s.r;r<=Math.min(m.e.r,first-1);r++)for(let c=m.s.c;c<=Math.min(m.e.c,cols-1);c++)if(!merged[r-head][c])merged[r-head][c]=value;}
  let group='',seen=new Map();const headers=Array.from({length:cols},(_,i)=>{const top=merged[0][i],low=merged[1]?.[i]||'';if(/week\s*\d|latest sales/i.test(top))group=top;else if(top)group='';let h=['statusdisplay','qtydisplay'].includes(canon(low))?low:first-head===2&&low&&low!==top?((top||group)?(top||group)+' | ':'')+low:top||low||'Kolom '+(i+1);const n=(seen.get(h)||0)+1;seen.set(h,n);return n===1?h:h+' ('+n+')';});
  // The key columns always keep their actual labels, even with vertically merged headers.
