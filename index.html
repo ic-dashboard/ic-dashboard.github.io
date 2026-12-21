@@ -1989,6 +1989,12 @@ body.iis-test-panel-over-gate #iis-connect-panel{z-index:26000!important}
   const ci=cs.indexOf(cell);const crossCol=hs.findIndex(h=>norm(h)==='crosssite');
   if(ci<0||![skuCol,nameCol,crossCol].includes(ci))return null;
   let sku=skuCol>=0?cleanSku(cs[skuCol]?.textContent):'';
+  // Display aggregates rows by exact Cross Site (generic.color) and shows it
+  // under SKU Code. Open this exact variant, never infer another color or SKU.
+  if(typeof mode!=='undefined'&&mode==='Display Monitoring'&&table.closest('#detail')&&/^\d{6,12}\.[A-Z0-9-]+$/.test(sku)){
+   const name=nameCol>=0?text(cs[nameCol]?.textContent):'';
+   return {sku,name,crossSite:sku};
+  }
   // Some reports render a visible 12-digit SKU but use merged/reordered header cells.
   if(!/^\d{8,14}$/.test(sku)){
    const found=cs.map(c=>cleanSku(c.textContent)).find(v=>/^91\d{10}$/.test(v));sku=found||'';
