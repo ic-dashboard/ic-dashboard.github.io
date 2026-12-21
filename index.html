@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IC Dashboard</title><link rel="icon" type="image/png" href="/Ikon%20Toko%20Pemantauan%20Inventaris.png"><script async src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script><style>*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#102c48;font:14px system-ui}aside{position:fixed;width:230px;height:100vh;background:#0b203b;color:white;padding:24px}aside button{display:block;width:100%;text-align:left;background:none;color:white;border:0;padding:13px;margin:5px 0;cursor:pointer;border-radius:8px}aside button:hover,aside button.active{background:#284c70}main{margin-left:230px;padding:28px}h1{margin:0}small{color:#64748b}.panel,.tile{background:white;border:1px solid #dce5ed;border-radius:12px;padding:18px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.tile b{display:block;font-size:26px;margin-top:8px}input,select,button{font:inherit;padding:9px;border:1px solid #cbd5e1;border-radius:7px;background:white;color:#18334e}button{cursor:pointer}button.primary{background:#0b203b;color:white}.filters{display:flex;flex-wrap:wrap;gap:8px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e3e9ef}th{background:#e8eff6;white-space:nowrap}.bad{color:#b84420}.good{color:#16803c}label{display:block;margin:12px 0}#msg{white-space:pre-wrap}details{max-width:400px} @media(max-width:750px){aside{position:static;width:auto;height:auto}aside button{display:inline;width:auto}main{margin:0;padding:12px}}
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IC-Dashboard</title><link rel="icon" type="image/png" href="/Ikon%20Toko%20Pemantauan%20Inventaris.png"><script async src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script><style>*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#102c48;font:14px system-ui}aside{position:fixed;width:230px;height:100vh;background:#0b203b;color:white;padding:24px}aside button{display:block;width:100%;text-align:left;background:none;color:white;border:0;padding:13px;margin:5px 0;cursor:pointer;border-radius:8px}aside button:hover,aside button.active{background:#284c70}main{margin-left:230px;padding:28px}h1{margin:0}small{color:#64748b}.panel,.tile{background:white;border:1px solid #dce5ed;border-radius:12px;padding:18px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.tile b{display:block;font-size:26px;margin-top:8px}input,select,button{font:inherit;padding:9px;border:1px solid #cbd5e1;border-radius:7px;background:white;color:#18334e}button{cursor:pointer}button.primary{background:#0b203b;color:white}.filters{display:flex;flex-wrap:wrap;gap:8px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e3e9ef}th{background:#e8eff6;white-space:nowrap}.bad{color:#b84420}.good{color:#16803c}label{display:block;margin:12px 0}#msg{white-space:pre-wrap}details{max-width:400px} @media(max-width:750px){aside{position:static;width:auto;height:auto}aside button{display:inline;width:auto}main{margin:0;padding:12px}}
 .scroll{max-height:540px}table{border-collapse:separate;border-spacing:0}th,td{padding:7px 9px;font-size:12px;white-space:nowrap}th{position:sticky;top:0;z-index:2}td{background:white}tr.grand td{background:#0b203b;color:white;font-weight:bold}td.grade{text-align:center;font-weight:bold} .stamp{color:#64748b;font-size:12px;margin:0 0 12px}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px}.chartbox{border:1px solid #dce5ed;border-radius:9px;padding:12px;min-width:0}.chartbox svg{width:100%;height:auto}.chartbox h4{margin:0 0 10px}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px}.panel h3{margin:0 0 10px}.barrow{display:grid;grid-template-columns:minmax(80px,1fr) 2fr auto;gap:8px;align-items:center;margin:8px 0;font-size:12px}.bartrack{background:#edf2f7;height:12px;border-radius:3px}.barfill{height:100%;background:#315c83;border-radius:3px}
 #weekly th:first-child,#weekly td:first-child{position:sticky;left:0;min-width:85px;width:85px;background:#e8eff6;z-index:2}#weekly th:nth-child(2),#weekly td:nth-child(2){position:sticky;left:85px;background:#e8eff6;z-index:2}#weekly th:first-child,#weekly th:nth-child(2){z-index:4} 
 
@@ -176,13 +176,17 @@ function withLocation(row){
  if(row['Site Name']==='Grand Total')Object.defineProperty(result,'_isGrand',{value:true,enumerable:false});
  return result;
 }
-const gradeColors={A:['#c6efce','#006100'],B:['#ffc000','#222'],C:['#ffff00','#222'],D:['#ffc7ce','#9c0006'],E:['#800000','#fff'],F:['#c43c00','#fff'],G:['#ff0000','#fff']};function table(a){if(!a.length)return '<p>Tidak ada data.</p>';a=a.map(withLocation);let ks=[...new Set(a.flatMap(r=>Object.keys(r)))];
-if(ks.includes('Qty Display')&&ks.includes('Total Generic')&&ks.includes('% SKU Display')){
+const gradeColors={A:['#c6efce','#006100'],B:['#ffc000','#222'],C:['#ffff00','#222'],D:['#ffc7ce','#9c0006'],E:['#800000','#fff'],F:['#c43c00','#fff'],G:['#ff0000','#fff']};const iisDisplaySummaryHeaderNames={'SOH':'Stock On Hand','Generic Color Detention':'SKU Detention','Generic Color Displayed':'SKU Displayed','Total Generic Color':'Total SKU','% SKU Display':'%SKU_Display','% Generic Display':'% Generic_Display'};
+function iisDisplaySummaryColumnKeys(rows){
+ let ks=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+ if(ks.includes('Qty Display')&&ks.includes('Total Generic')&&ks.includes('% SKU Display')){
   const sequence=['SOH','Qty Display','Generic Color Detention','Generic Color Displayed','Total Generic Color','% SKU Display','Generic Detention','Generic Displayed','Total Generic','% Generic Display'];
   const existing=ks.filter(k=>!sequence.includes(k));
   ks=[...existing,...sequence.filter(k=>ks.includes(k))];
+ }
+ return ks;
 }
-const headerNames={'SOH':'Stock On Hand','Generic Color Detention':'SKU Detention','Generic Color Displayed':'SKU Displayed','Total Generic Color':'Total SKU','% SKU Display':'%SKU_Display','% Generic Display':'% Generic_Display'};
+function table(a){if(!a.length)return '<p>Tidak ada data.</p>';a=a.map(withLocation);let ks=iisDisplaySummaryColumnKeys(a);const headerNames=iisDisplaySummaryHeaderNames;
 return '<table'+(ks.includes('% SKU Display')&&ks.includes('% Generic Display')?' class="iis-aligned-display-pct"':'')+'><thead><tr>'+ks.map(k=>`<th class="${k==='% SKU Display'||k==='% Generic Display'?'iis-pct-cell':''}">${esc(headerNames[k]||k)}</th>`).join('')+'</tr></thead><tbody>'+a.map(r=>'<tr class="'+(r._isGrand||r['Site Name']==='Grand Total'?'grand':'')+'">'+ks.map(k=>{let c=k==='Grade'?gradeColors[r[k]]:percentColor(k,r[k])||(/Week \d/.test(k)?['#196b32','#fff']:null);return `<td class="${k==='% SKU Display'||k==='% Generic Display'?'iis-pct-cell':''} ${c?'grade':''}" ${c?`style="background:${c[0]};color:${c[1]}"`:''}>${esc(fmt(r[k]??'—'))}</td>`}).join('')+'</tr>').join('')+'</tbody></table>'}function relevant(r,m){return r.bins.filter(b=>m==='SA-TR Monitoring'?b.bin.startsWith('SA-TR')&&!excluded(r.sku):m==='SA-BO Monitoring'?b.bin.startsWith('SA-BO'):m==='Damage Monitoring'?b.zone==='DAMAGE':true)}
 function grade(n){return n===0?'A':n<=15?'B':n<=30?'C':n<=50?'D':n<=100?'E':n<=200?'F':'G'}
 function build(a,m,sites,view='qty'){let bins=[...new Set(a.flatMap(r=>relevant(r,m).map(b=>b.bin)))].sort(), cats=[...new Set(a.map(r=>r.group||'-'))].sort();if(m==='SA-BO Monitoring')bins=[...new Set([...Array.from({length:5},(_,i)=>`SA-BO-0${i+1}-00`),...bins])].sort();let out=sites.map(site=>{let rr=a.filter(r=>r.site===site.Site),o={Branch:site.Branch,Site:site.Site,'Site Name':site['Site Name']};if(m==='Display Monitoring'){let z=summarize(colors(rr.filter(r=>!excluded(r.sku))))[0]||{};for(let k of ['SOH','Qty Display','Generic Color Detention','Generic Color Displayed','Total Generic Color','Generic Detention','Generic Displayed','Total Generic'])o[k]=z[k]||0;return decorate(o)}if(m==='Inventory'){for(let c of cats)o[c]=rr.filter(r=>r.group===c).reduce((n,r)=>n+r.q*(view==='value'?(r.price||0):1),0);o.Total=cats.reduce((n,c)=>n+o[c],0);o['Total Retail Value']=rr.reduce((n,r)=>n+r.q*(r.price||0),0);o['Total Available SOH']=rr.reduce((n,r)=>n+r.q,0);return o}if(m==='SA-TR Monitoring'){let pos=rr.map(r=>relevant(r,m).reduce((n,b)=>n+Math.max(0,b.q),0)),neg=rr.map(r=>relevant(r,m).reduce((n,b)=>n+Math.max(0,-b.q),0));o['+ Gap Article']=pos.filter(Boolean).length;o['+ Gap Qty']=pos.reduce((a,b)=>a+b,0);o['- Gap Article']=neg.filter(Boolean).length;o['- Gap Qty']=neg.reduce((a,b)=>a+b,0);o['Total Article']=o['+ Gap Article']+o['- Gap Article'];o['Total Qty']=o['+ Gap Qty']+o['- Gap Qty'];o.Grade=grade(o['Total Qty']);return o}for(let b of bins){o[b+' Qty']=0;o[b+' Value']=0}o['Total Qty']=0;o['Total Value']=0;for(let r of rr)for(let b of relevant(r,m)){o[b.bin+' Qty']+=b.q;o[b.bin+' Value']+=b.q*(r.price||0);o['Total Qty']+=b.q;o['Total Value']+=b.q*(r.price||0)}if(m==='SA-BO Monitoring')o['Over SLA']=rr.reduce((n,r)=>n+(r.age>=5?relevant(r,m).reduce((s,b)=>s+b.q,0):0),0);return o});return out}
@@ -226,7 +230,25 @@ let interval=$('interval').value;if(interval!=='day'){let groups=new Map;for(let
 let narrow=iisNewExtra(m);historyRows=selected.flatMap(x=>{if(x.__cloudPending)return narrow?[]:[{Tanggal:x.date}];let sites=(x.summary||[]).filter(iisNewSite),z;if(!sites.length)return [];if(x.rows){let rr=iisNewRows(x.rows,m);z=total(build(rr,m,sites,dash?$('view').value:'qty'))}else{if(narrow)return [];let stored=dash&&$('view').value==='value'?x.dashboardValue:x.modules?.[m];if(!stored)return [];z=total(stored.filter(iisNewSite))}delete z.Branch;delete z.Site;delete z['Site Name'];if(display)z=decorate(z);if(tr)z.Grade=grade(z['Total Qty']||0);return [{Tanggal:x.date,...z}]});const missing=selected.filter(x=>x.__cloudPending).map(x=>x.date);
 $('chart').innerHTML='<p class="stamp">'+(interval==='day'?'Snapshot harian':'Snapshot terakhir tiap '+(interval==='week'?'minggu':'bulan'))+(narrow?' · Filter detail hanya tersedia selama data artikel tersimpan.':'')+(missing.length?' · '+missing.length+' tanggal masih menyiapkan ringkasan; angka akan muncul setelah data Supabase selesai dihitung.':'')+'</p>'+table([...historyRows].reverse());let chartRows=historyRows.map(x=>({...x,...(display?{'% SKU Display':x['% SKU Display']==='—'?null:parseFloat(x['% SKU Display']),'% Generic Display':x['% Generic Display']==='—'?null:parseFloat(x['% Generic Display'])}:{})}));let html=lineChart(display?'Historical Display Trend':tr?'Daily SA-TR Article Trend':bo?'Daily SA-BO Trend':dash?'Inventory Trend':'Daily Damage Trend',display?chartRows.map(r=>({...r,'Target 90%':90})):chartRows,display?['% SKU Display','% Generic Display','Target 90%']:tr?['+ Gap Article','- Gap Article']:bo?['Total Qty','Over SLA']:dash?['Total Available SOH']:['Total Qty']);let top=(k)=>summary.slice().sort((a,b)=>(b[k]||0)-(a[k]||0)).slice(0,10).map(r=>[r['Site Name'],r[k]||0]);if(display){let cats=[...new Set(a.map(r=>r.p))];html+=bars('Generic Color Detention by Product Performance',cats.map(c=>[c,colors(a.filter(r=>r.p===c)).filter(r=>r.q!==0&&r.d<=0).length]));html+=bars('Top 10 Store Detention',top('Generic Color Detention'))}else if(tr){html+=bars('Store by Classification',Object.keys(gradeColors).map(g=>[g,summary.filter(r=>r.Grade===g).length,gradeColors[g][0]]));html+=bars('Top 10 Store Gap Qty',top('Total Qty'))}else if(dash){html+=bars('Stock by Product Classification',aggregateInventory(a,'group',false));html+=bars('Value by Product Classification (Rp)',aggregateInventory(a,'group',true));html+=bars('Stock by MC Level 3',aggregateInventory(a,'mc3',false));html+=bars('Value by MC Level 3 (Rp)',aggregateInventory(a,'mc3',true))}else{html+=bars('Qty by Bin',Object.entries(t).filter(([k])=>k.endsWith(' Qty')&&k!=='Total Qty').map(([k,v])=>[k.replace(/ Qty$/,''),v]));html+=bars('Top 10 Store',top('Total Qty'));if(bo){let v=[0,0,0];for(let r of a)for(let bin of relevant(r,m))v[r.age>=5?2:r.age===4?1:0]+=bin.q;html+=bars('Booking SLA',[['Within SLA',v[0],'#16803c'],['Due Today',v[1],'#d18a36'],['Over SLA',v[2],'#c33d42']])}}$('graphs').innerHTML=(dash&&a.length&&a.every(r=>r.group==='-')?'<p class="stamp">Product Classification belum terbaca. Periksa kecocokan SKU dengan Master Artikel dan isi kolom Product Classification; stok tetap dihitung.</p>':'')+html;}
 $('period').onchange=$('interval').onchange=()=>render();$('exportHistory').onclick=()=>{try{let w=XLSX.utils.book_new();let sh=XLSX.utils.json_to_sheet(historyRows.length?historyRows.map(withLocation):[{Info:'Tidak ada data'}]);styleSheet(sh);XLSX.utils.book_append_sheet(w,sh,'History');XLSX.writeFile(w,`IIS_History_${mode}.xlsx`)}catch(e){alert(e.message)}};
-for(let id of ['history','branch','site','health','search','level','status','size','binfilter','view','performancePick'])$(id).oninput=()=>{page=0;render()};$('prev').onclick=()=>{page=Math.max(0,page-1);render()};$('next').onclick=()=>{page++;render()};$('export').onclick=()=>{try{let w=XLSX.utils.book_new(),{a,t,ranked,display,dash,tr,bo}=exportContext,date=$('history').value;function add(name,rows){let sh=XLSX.utils.json_to_sheet(rows.length?rows.map(withLocation):[{Info:'Tidak ada data'}]);let range=XLSX.utils.decode_range(sh['!ref']);sh['!autofilter']={ref:sh['!ref']};sh['!cols']=Array.from({length:range.e.c+1},(_,c)=>({wch:Math.min(55,Math.max(14,...Array.from({length:Math.min(range.e.r+1,100)},(_,r)=>String(sh[XLSX.utils.encode_cell({r,c})]?.v??'').length+2)))}));styleSheet(sh);XLSX.utils.book_append_sheet(w,sh,name)}let stamp=r=>({Tanggal:date,...r});add('Overview',Object.entries(t||{}).filter(([k])=>!['Branch','Site','Site Name'].includes(k)).map(([Indikator,Nilai])=>stamp({Indikator,Nilai})));add('Monitoring Charts',display?historyRows.map(r=>({...r,'Target 90%':'90%'})):historyRows);add('Summary All Store',[...summary,t].map(stamp));if(display)add('Summary Performance',[...performanceRows,decorate(total(performanceRows))].map(stamp));if(dash){for(let [name,k] of [['Product Classification','group'],['MC Level 3','mc3']]){let values=new Map(aggregateInventory(a,k,true));add(name,aggregateInventory(a,k,false).map(([Kategori,Qty])=>({Kategori,Qty,Value:values.get(Kategori)})))}}if(bo||mode==='Damage Monitoring'){add('Summary by Bin',[...summary,t].map(stamp));add('Top 10 Artikel',[...ranked].sort((a,b)=>b[1].qty-a[1].qty).slice(0,10).map(([Generic,x])=>({Generic,Description:x.rows[0].desc,Qty:x.qty,Stores:x.stores.size})))}function base(r){return stamp({Branch:r.branch,Site:r.site,'Site Name':r.name,SKU:r.sku,'Generic Code':r.g,'Generic Color':r.color,'SKU Description':r.desc,'Generic Description':r.genericDesc,Brand:r.brand,'MC Level 2':r.mc,'MC Level 3':r.mc3,'MC Level 4':r.mc4,'Product Classification':r.classification,...(mode==='Damage Monitoring'||mode==='SA-BO Monitoring'?{}:{'Product Performance':iisPerformanceLabel(r.p)}),'Retail Price':r.price})}let details=[],bins=[];for(let r of report){let members=r.members||[r],status=r.d>0?'Displayed':'Detention';let qty=display||dash?r.q:relevant(r,mode).reduce((n,b)=>n+(tr?Math.abs(b.q):b.q),0);details.push({...base(r),...(display?{SKU:'','Generic Color':r.sku,'Qty Display':r.d,'Qty Detention':r.q-r.d,Status:status}:{}),Qty:qty,'Retail Value':members.reduce((n,x)=>n+(display||dash?x.q:relevant(x,mode).reduce((z,b)=>z+b.q,0))*(x.price||0),0),...(bo?{Aging:r.age}:{}),...(tr?{'+ Gap Qty':relevant(r,mode).reduce((n,b)=>n+Math.max(0,b.q),0),'- Gap Qty':relevant(r,mode).reduce((n,b)=>n+Math.max(0,-b.q),0)}:{})});for(let x of members)for(let b of relevant(x,mode))bins.push({...base(x),'Bin Code':b.bin,'Zone Code':b.zone,'Available Qty':b.q,'Retail Value':b.q*(x.price||0),...(display?{Status:status}:{}),...(bo?{Aging:x.age}:{})})}add('Detail Artikel',report.map(r=>detailRow(r,mode)));add('Detail by Bin',bins);add('Historical Summary',historyRows);if(tr){add('Weekly Summary',weeklyRows);add('Top 7 Store Weekly',weeklyRanks);}XLSX.writeFile(w,`IIS_${mode}_${$('branch').value||'ALL'}_${$('site').value||'ALL'}_${date}.xlsx`)}catch(e){alert(e.message)}};$('level').hidden=true;$('demo').onclick=()=>{if(!confirm('Gunakan data simulasi di sesi ini? Jangan simpan sebagai data aktual.'))return;let d=today(),a=Array.from({length:8},(_,i)=>({site:'DEMO',branch:'IBT 02',name:'SIMULASI',sku:'91000000000'+i,g:'910000000',desc:'Demo artikel '+i,price:100000,p:'LAKU',h:'Healthy',q:5,d:i%2,tr:i%3,bo:i%4,damage:i%2,age:5,bins:[{bin:'DEMO',zone:'Warehouse',q:5}],excluded:false}));snapshots=[{date:d,rows:a,summary:summarize(a)},...snapshots.filter(s=>s.date!==d)];dates();mode='Inventory';render()};function percentColor(k,v){return /^% (?:SKU|Generic)/.test(k)&&Number.isFinite(parseFloat(v))?[parseFloat(v)>=90?'#00ff00':'#ff0000','#000000']:null}
+for(let id of ['history','branch','site','health','search','level','status','size','binfilter','view','performancePick'])$(id).oninput=()=>{page=0;render()};$('prev').onclick=()=>{page=Math.max(0,page-1);render()};$('next').onclick=()=>{page++;render()};function iisPerformanceSummarySheetName(value,existing=[]){
+ const clean=String(value??'').replace(/[\x00-\x1f\[\]:*?/\\]/g,' ').replace(/\s+/g,' ').trim().replace(/'+$/g,'').trim();
+ const base=('Summary '+(clean||'Performance')).slice(0,31).replace(/'+$/g,'').trimEnd();
+ const used=new Set(existing.map(n=>String(n).toLowerCase()));
+ let name=base,n=2;
+ while(used.has(name.toLowerCase())){const suffix=' '+n++;name=base.slice(0,31-suffix.length).trimEnd()+suffix;}
+ return name;
+}
+$('export').onclick=()=>{try{let w=XLSX.utils.book_new(),{a,t,ranked,display,dash,tr,bo}=exportContext,date=$('history').value;function add(name,rows,alignDisplay=false){
+ const data=rows.length?rows.map(withLocation):[{Info:'Tidak ada data'}];
+ const sh=alignDisplay?XLSX.utils.json_to_sheet(data,{header:iisDisplaySummaryColumnKeys(data)}):XLSX.utils.json_to_sheet(data);
+ const range=XLSX.utils.decode_range(sh['!ref']);
+ sh['!autofilter']={ref:sh['!ref']};
+ // Apply styles with the internal metric keys before renaming visible headers.
+ styleSheet(sh);
+ if(alignDisplay){for(let c=0;c<=range.e.c;c++){const head=sh[XLSX.utils.encode_cell({r:0,c})];if(head&&Object.prototype.hasOwnProperty.call(iisDisplaySummaryHeaderNames,head.v)){head.v=iisDisplaySummaryHeaderNames[head.v];delete head.w;}}}
+ sh['!cols']=Array.from({length:range.e.c+1},(_,c)=>({wch:Math.min(55,Math.max(14,...Array.from({length:Math.min(range.e.r+1,100)},(_,r)=>String(sh[XLSX.utils.encode_cell({r,c})]?.v??'').length+2)))}));
+ XLSX.utils.book_append_sheet(w,sh,name)
+}let stamp=r=>({Tanggal:date,...r});add('Overview',Object.entries(t||{}).filter(([k])=>!['Branch','Site','Site Name'].includes(k)).map(([Indikator,Nilai])=>stamp({Indikator,Nilai})));add('Monitoring Charts',display?historyRows.map(r=>({...r,'Target 90%':'90%'})):historyRows);add('Summary All Store',[...summary,t].map(stamp),display);if(display)add(iisPerformanceSummarySheetName($('performancePick').value,w.SheetNames),[...performanceRows,decorate(total(performanceRows))].map(stamp),true);if(dash){for(let [name,k] of [['Product Classification','group'],['MC Level 3','mc3']]){let values=new Map(aggregateInventory(a,k,true));add(name,aggregateInventory(a,k,false).map(([Kategori,Qty])=>({Kategori,Qty,Value:values.get(Kategori)})))}}if(bo||mode==='Damage Monitoring'){add('Summary by Bin',[...summary,t].map(stamp));add('Top 10 Artikel',[...ranked].sort((a,b)=>b[1].qty-a[1].qty).slice(0,10).map(([Generic,x])=>({Generic,Description:x.rows[0].desc,Qty:x.qty,Stores:x.stores.size})))}function base(r){return stamp({Branch:r.branch,Site:r.site,'Site Name':r.name,SKU:r.sku,'Generic Code':r.g,'Generic Color':r.color,'SKU Description':r.desc,'Generic Description':r.genericDesc,Brand:r.brand,'MC Level 2':r.mc,'MC Level 3':r.mc3,'MC Level 4':r.mc4,'Product Classification':r.classification,...(mode==='Damage Monitoring'||mode==='SA-BO Monitoring'?{}:{'Product Performance':iisPerformanceLabel(r.p)}),'Retail Price':r.price})}let details=[],bins=[];for(let r of report){let members=r.members||[r],status=r.d>0?'Displayed':'Detention';let qty=display||dash?r.q:relevant(r,mode).reduce((n,b)=>n+(tr?Math.abs(b.q):b.q),0);details.push({...base(r),...(display?{SKU:'','Generic Color':r.sku,'Qty Display':r.d,'Qty Detention':r.q-r.d,Status:status}:{}),Qty:qty,'Retail Value':members.reduce((n,x)=>n+(display||dash?x.q:relevant(x,mode).reduce((z,b)=>z+b.q,0))*(x.price||0),0),...(bo?{Aging:r.age}:{}),...(tr?{'+ Gap Qty':relevant(r,mode).reduce((n,b)=>n+Math.max(0,b.q),0),'- Gap Qty':relevant(r,mode).reduce((n,b)=>n+Math.max(0,-b.q),0)}:{})});for(let x of members)for(let b of relevant(x,mode))bins.push({...base(x),'Bin Code':b.bin,'Zone Code':b.zone,'Available Qty':b.q,'Retail Value':b.q*(x.price||0),...(display?{Status:status}:{}),...(bo?{Aging:x.age}:{})})}add('Detail Artikel',report.map(r=>detailRow(r,mode)));add('Detail by Bin',bins);add('Historical Summary',historyRows);if(tr){add('Weekly Summary',weeklyRows);add('Top 7 Store Weekly',weeklyRanks);}XLSX.writeFile(w,`IIS_${mode}_${$('branch').value||'ALL'}_${$('site').value||'ALL'}_${date}.xlsx`)}catch(e){alert(e.message)}};$('level').hidden=true;$('demo').onclick=()=>{if(!confirm('Gunakan data simulasi di sesi ini? Jangan simpan sebagai data aktual.'))return;let d=today(),a=Array.from({length:8},(_,i)=>({site:'DEMO',branch:'IBT 02',name:'SIMULASI',sku:'91000000000'+i,g:'910000000',desc:'Demo artikel '+i,price:100000,p:'LAKU',h:'Healthy',q:5,d:i%2,tr:i%3,bo:i%4,damage:i%2,age:5,bins:[{bin:'DEMO',zone:'Warehouse',q:5}],excluded:false}));snapshots=[{date:d,rows:a,summary:summarize(a)},...snapshots.filter(s=>s.date!==d)];dates();mode='Inventory';render()};function percentColor(k,v){return /^% (?:SKU|Generic)/.test(k)&&Number.isFinite(parseFloat(v))?[parseFloat(v)>=90?'#00ff00':'#ff0000','#000000']:null}
 function binNames(r){return [...new Set(r.bins.map(b=>b.bin))].sort().join(', ')}
 function detailRow(r,m){let display=m==='Display Monitoring',tr=m==='SA-TR Monitoring',bo=m==='SA-BO Monitoring',bins=relevant(r,m),qty=display?r.q:bins.reduce((n,b)=>n+(tr?Math.abs(b.q):b.q),0),zones=[...new Set(bins.map(b=>b.zone).filter(Boolean))].join('; '),binCodes=bins.map(b=>b.bin+((display||tr||bo||m==='Damage Monitoring')?'':'')).join('; '),amount=qty*(Number(r.price)||0);return {Location:locationLabel(r.site,r.name),'SKU Name':r.desc||'-','SKU Code':r.sku||'-','Generic Code':r.g||'-','Bin Code':bins.map(b=>b.bin).join('; '),'Zone Code':zones||'-','MC LV 2':r.mc||'-','MC LV 3':r.mc3||'-','MC LV 4':r.mc4||'-',Brand:r.brand||'-','Product Class':r.classification||r.group||'-',...(tr||bo||m==='Damage Monitoring'?{}:{Performance:iisPerformanceLabel(r.p)}),Harga:r.price??'—',Qty:qty,Amount:amount,...(display?{Display:r.d,Status:r.d>0?'Displayed':'Detention'}:{}),...(bo?{Aging:r.age+' hari'}:{})}}
 function styleSheet(sh){let range=XLSX.utils.decode_range(sh['!ref']);for(let c=0;c<=range.e.c;c++){let head=sh[XLSX.utils.encode_cell({r:0,c})];if(!head)continue;head.s={fill:{fgColor:{rgb:'0B203B'}},font:{bold:true,color:{rgb:'FFFFFF'}}};for(let r=1;r<=range.e.r;r++){let cell=sh[XLSX.utils.encode_cell({r,c})];if(!cell)continue;let col=percentColor(head.v,cell.v)||(/Week \d/.test(head.v)?['#196b32','#ffffff']:null);if(col)cell.s={fill:{fgColor:{rgb:col[0].slice(1)}},font:{color:{rgb:col[1].slice(1)}}};}}}
@@ -686,6 +708,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const el=id=>document.getElementById(id);
   const form=el('iis-login-form');
   let session=null;
+  let sessionProfile=null;
   let currentRole=null;
   let currentSite=null;
   // Only the logged-in Admin session may trigger direct database writes.
@@ -695,6 +718,49 @@ document.addEventListener('DOMContentLoaded',()=>{
   window.iisUploadAdminSession=()=>session?.access_token&&currentRole==='admin'
     ? {token:session.access_token,base:el('iis-url').value.trim().replace(/\/+$/,''),key:el('iis-public-key').value.trim()}
     : null;
+  // Upload session refresh is serialized; never persist a stale result after a new login/logout.
+  let uploadRefreshInFlight=null;
+  const uploadClaims=token=>{
+    try{const t=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(t.padEnd(Math.ceil(t.length/4)*4,'=')))}catch{return {}}
+  };
+  const currentUploadAuth=()=>{
+    const a=window.iisUploadAdminSession?.();
+    if(!a?.token||!a.base||!a.key||!sessionProfile)throw Error('Login kembali sebagai Admin IIS.');
+    const userId=uploadClaims(a.token).sub;
+    if(typeof userId!=='string'||!userId)throw Error('Identitas akun tidak dapat diverifikasi. Login ulang.');
+    return {...a,userId};
+  };
+  window.iisEnsureUploadSession=async(force=false,priorToken=null)=>{
+    const current=currentUploadAuth();
+    const expiry=Number(uploadClaims(current.token).exp)*1000;
+    if(force&&priorToken&&current.token!==priorToken)return current;
+    if(!force&&Number.isFinite(expiry)&&expiry-Date.now()>120000)return current;
+    if(uploadRefreshInFlight){await uploadRefreshInFlight;return currentUploadAuth();}
+    if(!session.refresh_token){
+      if(!force&&Number.isFinite(expiry)&&expiry>Date.now())return current;
+      throw Error('Sesi kedaluwarsa dan tidak dapat di-refresh. Login ulang; sesi staging tetap tersimpan.');
+    }
+    const original=session,profile=sessionProfile;
+    const promise=(async()=>{
+      const response=await fetch(current.base+'/auth/v1/token?grant_type=refresh_token',{
+        method:'POST',cache:'no-store',headers:{apikey:current.key,'Content-Type':'application/json'},
+        body:JSON.stringify({refresh_token:original.refresh_token})
+      });
+      const next=await response.json().catch(()=>null);
+      if(!response.ok||!next?.access_token||!next?.refresh_token)
+        throw Error('Token login tidak berhasil diperbarui. Login ulang; staging tetap aman.');
+      if(session!==original||sessionProfile!==profile||currentRole!=='admin')
+        throw Error('Akun berubah saat token diperbarui. Upload dihentikan.');
+      if(uploadClaims(next.access_token).sub!==current.userId)
+        throw Error('Identitas token berubah. Upload dihentikan.');
+      session={...original,...next,expires_at:next.expires_at??(Number(next.expires_in)>0?Math.floor(Date.now()/1000)+Number(next.expires_in):null)};
+      window.dispatchEvent(new CustomEvent('iis-2246-token-refreshed',{detail:{session,profile}}));
+    })();
+    uploadRefreshInFlight=promise;
+    try{await promise;return currentUploadAuth();}
+    finally{if(uploadRefreshInFlight===promise)uploadRefreshInFlight=null;}
+  };
+
   window.IIS2246CurrentAuth=()=>session?.access_token?{
      base:el('iis-url').value.trim().replace(/\/+$/,''),key:el('iis-public-key').value.trim(),token:session.access_token,role:currentRole
   }:null;
@@ -786,12 +852,13 @@ document.addEventListener('DOMContentLoaded',()=>{
       });
       const result=await response.json().catch(()=>null);
       if(!response.ok || result?.success!==true || !result?.session?.access_token || !result?.profile){
-        stopOnlineHeartbeat();session=null;currentRole=null;currentSite=null;el('iis-test-master').hidden=true;el('iis-test-inventory').hidden=true;el('iis-live-preview').hidden=true;el('iis-live-result').hidden=true;
+        stopOnlineHeartbeat();session=null;sessionProfile=null;currentRole=null;currentSite=null;el('iis-test-master').hidden=true;el('iis-test-inventory').hidden=true;el('iis-live-preview').hidden=true;el('iis-live-result').hidden=true;
         status.textContent='Login belum berhasil (HTTP '+response.status+'). '+(typeof result?.error==='string'?result.error:'Periksa pengaturan fungsi dan akun.');
         return;
       }
       session=result.session;
       const profile=result.profile;
+      sessionProfile=profile;
       const role=String(profile.role||'-');
       currentRole=role.toLowerCase();
       el('iis-test-master').hidden=false;
@@ -809,7 +876,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       await window.iisLoadMainDashboard?.();
       emitAuthReady(profile);
     } catch(err){
-      stopOnlineHeartbeat();session=null;currentRole=null;currentSite=null;el('iis-test-master').hidden=true;el('iis-test-inventory').hidden=true;el('iis-live-preview').hidden=true;el('iis-live-result').hidden=true;
+      stopOnlineHeartbeat();session=null;sessionProfile=null;currentRole=null;currentSite=null;el('iis-test-master').hidden=true;el('iis-test-inventory').hidden=true;el('iis-live-preview').hidden=true;el('iis-live-result').hidden=true;
       status.textContent='❌ Gagal menghubungi iis-login: '+(err?.message||'Network error');
     } finally{
       el('iis-password').value='';
@@ -1026,7 +1093,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(!verified.ok)throw Error('Verifikasi sesi gagal');
     window.dispatchEvent(new CustomEvent('iis-2246-token-refreshed',{detail:{session:active,profile:saved.profile}}));
    }
-   session=active;currentRole=String(saved.profile.role||'').toLowerCase();currentSite=saved.profile.site_code||null;
+   session=active;sessionProfile=saved.profile;currentRole=String(saved.profile.role||'').toLowerCase();currentSite=saved.profile.site_code||null;
    el('iis-test-master').hidden=false;el('iis-test-inventory').hidden=false;el('iis-live-preview').hidden=false;
    el('iis-cloud-open').hidden=currentRole!=='admin';el('iis-logout').hidden=false;
    el('iis-login-submit').textContent='Login ulang';
@@ -1042,7 +1109,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     window.iisLockMainDashboard?.();
     stopOnlineHeartbeat();
     window.dispatchEvent(new CustomEvent('iis-2246-signedout'));
-    session=null;currentRole=null;currentSite=null;
+    session=null;sessionProfile=null;currentRole=null;currentSite=null;
     el('iis-test-master').hidden=true;
     el('iis-test-inventory').hidden=true;el('iis-live-preview').hidden=true;el('iis-live-result').hidden=true;
     el('iis-cloud-open').hidden=true;el('iis-cloud-screen').hidden=true;
@@ -1272,135 +1339,185 @@ body.iis-test-panel-over-gate #iis-connect-panel{z-index:26000!important}
 (()=>{
  'use strict';
  const by=id=>document.getElementById(id);
- const button=by('save'),msg=by('msg'),progress=by('iis-cloud-upload-progress');
+ const button=by('save'),msg=by('msg'),progress=by('iis-cloud-upload-progress'),dateInput=by('date');
+ if(!button||!msg||!progress||!dateInput)throw Error('Panel upload inventory tidak cocok.');
  button.onclick=null;
  button.textContent='Proses & Simpan ke Supabase';
  let busy=false;
- const clean=v=>String(v??'').trim();
- const sleep=ms=>new Promise(r=>setTimeout(r,ms));
- const serverError=async response=>{
-   let j;try{j=await response.json()}catch{return 'HTTP '+response.status+' · Respons server tidak tersedia'}
-   return 'HTTP '+response.status+' · '+(j.message||j.error_description||j.error||JSON.stringify(j));
- };
- async function rpc(auth,name,data){
-   const response=await fetch(auth.base+'/rest/v1/rpc/'+name,{
-     method:'POST',cache:'no-store',headers:{apikey:auth.key,Authorization:'Bearer '+auth.token,Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(data)
-   });
-   if(!response.ok)throw Error(await serverError(response));
-   return response.json();
+ const clean=v=>String(v??'').trim(),fmt=n=>n.toLocaleString('id-ID'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ const resumeBox=document.createElement('div');
+ resumeBox.style.cssText='margin:12px 0;padding:10px 12px;border:1px solid #d9e4ee;border-radius:7px;font-size:13px;background:#f8fbfd;color:#17334f';
+ const resumeLabel=document.createElement('label');resumeLabel.textContent='Sesi staging sebelumnya (opsional)';resumeLabel.style.cssText='display:block;font-weight:bold;margin-bottom:6px';
+ const resumeInput=document.createElement('input');resumeInput.type='text';resumeInput.placeholder='ID sesi akan terisi otomatis jika upload terputus';resumeInput.style.cssText='display:block;width:min(100%,590px);font-size:13px;padding:8px;border:1px solid #cbd9e5;border-radius:6px';
+ const resumeHelp=document.createElement('div');resumeHelp.textContent='Jika ada sesi terputus, pilih tanggal dan file asli yang sama. Isi ID sesi bila belum muncul otomatis. Jangan membuat sesi baru sebelum memeriksa sesi sebelumnya.';resumeHelp.style.marginTop='5px';
+ resumeBox.append(resumeLabel,resumeInput,resumeHelp);button.before(resumeBox);
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ const storageKey=(auth,date)=>'iis-inventory-pending-v2:'+auth.base+':'+auth.userId+':'+date;
+ function pending(auth,date){try{const p=JSON.parse(localStorage.getItem(storageKey(auth,date))||'null');return p&&uuid.test(p.id)?p:null}catch{return null}}
+ function remember(auth,date,id,expected){try{localStorage.setItem(storageKey(auth,date),JSON.stringify({id,expected}));}catch{resumeHelp.textContent='Penyimpanan sesi di browser tidak tersedia. Catat ID sesi: '+id;}resumeInput.value=id;}
+ function forget(auth,date,id){try{const p=pending(auth,date);if(p?.id===id)localStorage.removeItem(storageKey(auth,date));}catch{}if(resumeInput.value===id)resumeInput.value='';}
+ // Restore only the id from this project's current Admin and selected date.
+ async function autoFill(){if(busy)return;try{const a=window.iisUploadAdminSession?.();if(!a?.token)return;const part=a.token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');const userId=JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,'='))).sub;resumeInput.value=pending({...a,userId},dateInput.value)?.id||''}catch{}}
+ dateInput.addEventListener('change',autoFill);
+ window.addEventListener('iis-2246-authenticated',autoFill);
+ window.addEventListener('iis-2246-signedout',()=>{if(!busy)resumeInput.value='';});
+ async function current(auth,force=false,priorToken=null){
+   const a=await window.iisEnsureUploadSession(force,priorToken);
+   if(!a?.token||a.userId!==auth.userId||a.base!==auth.base||a.key!==auth.key)throw Error('Akun atau project berubah. Upload dihentikan; sesi staging tetap tersimpan.');
+   return a;
+ }
+ async function request(auth,path,body){
+   let a=await current(auth),r;
+   const send=()=>fetch(a.base+'/rest/v1/'+path,{method:body===undefined?'GET':'POST',cache:'no-store',headers:{apikey:a.key,Authorization:'Bearer '+a.token,Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+   r=await send();
+   if(r.status===401){a=await current(auth,true,a.token);r=await send();}
+   let j;try{j=await r.json()}catch{j=null}
+   if(!r.ok){const e=Error('HTTP '+r.status+' · '+(j?.message||j?.error_description||j?.error||'Respons server tidak tersedia'));e.status=r.status;throw e;}
+   return j;
+ }
+ const rpc=(auth,name,data)=>request(auth,'rpc/'+name,data);
+ async function readFiles(files){
+   if(typeof XLSX==='undefined')throw Error('Pembaca Excel belum tersedia. Muat ulang halaman.');
+   const selected=[...files],out=[],headers=['SKU Name','SKU Code','Generic Code','Bin Code','Zone Code','Available Qty','Location'];
+   const normHeader=v=>String(v??'').trim().replace(/\s+/g,' ');
+   for(const f of selected){
+     const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+     const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[normHeader(k),v])));
+     if(!rows.length||headers.some(h=>!(h in rows[0])))throw Error('Header Excel tidak sesuai: '+f.name);
+     for(const r of rows)out.push(r);
+     if(out.length>500000)throw Error('Maksimal 500.000 baris per upload.');
+   }
+   return out;
  }
  function prepare(rows){
    if(!Array.isArray(rows)||!rows.length)throw Error('Pilih file Export by Bin terlebih dahulu.');
    if(rows.length>500000)throw Error('Maksimal 500.000 baris per upload.');
-   const cols=['Location','SKU Code','Bin Code','Available Qty'];
-   const missing=cols.filter(c=>!(c in rows[0]));
+   const cols=['Location','SKU Code','Bin Code','Available Qty'],missing=cols.filter(c=>!(c in rows[0]));
    if(missing.length)throw Error('Kolom Excel belum lengkap: '+missing.join(', '));
-   const sites=new Set();
-   const output=rows.map((r,i)=>{
-     const location=clean(r.Location);
-     const site=(location.match(/^(\d{4,6})(?=\D|$)/)||[])[1]||'';
-     const sku=clean(r['SKU Code']),bin=clean(r['Bin Code']);
-     const rawQty=r['Available Qty'];
+   const sites=new Set(),output=rows.map((r,i)=>{
+     const location=clean(r.Location),site=(location.match(/^(\d{4,6})(?=\D|$)/)||[])[1]||'';
+     const sku=clean(r['SKU Code']),bin=clean(r['Bin Code']),rawQty=r['Available Qty'];
      const qty=typeof rawQty==='number'?rawQty:Number(clean(rawQty).replace(/,/g,''));
-     if(!site||!sku||clean(rawQty)===''||!Number.isFinite(qty))
-       throw Error('Location/SKU/BIN/Qty tidak valid pada baris Excel '+(i+2));
+     if(!site||!sku||clean(rawQty)===''||!Number.isFinite(qty))throw Error('Location/SKU/BIN/Qty tidak valid pada baris Excel '+(i+2));
      sites.add(site);
-     return {site_code:site,sku_code:sku,generic_code:clean(r['Generic Code'])||null,
-       sku_description:clean(r['SKU Name'])||null,bin_code:bin||null,
-       zone_code:clean(r['Zone Code'])||null,available_qty:qty};
+     return {site_code:site,sku_code:sku,generic_code:clean(r['Generic Code'])||null,sku_description:clean(r['SKU Name'])||null,bin_code:bin||null,zone_code:clean(r['Zone Code'])||null,available_qty:qty};
    });
    return {output,sites};
  }
  async function existing(auth,date,sites){
    const list=[...sites];
    for(let i=0;i<list.length;i+=30){
-     const qs=new URLSearchParams({select:'site_code',snapshot_date:'eq.'+date,
-       site_code:'in.('+list.slice(i,i+30).join(',')+')',limit:'1'});
-     const r=await fetch(auth.base+'/rest/v1/inventory_snapshot?'+qs,
-       {headers:{apikey:auth.key,Authorization:'Bearer '+auth.token,Accept:'application/json'},cache:'no-store'});
-     if(!r.ok)throw Error(await serverError(r));
-     const data=await r.json();
+     const qs=new URLSearchParams({select:'site_code',snapshot_date:'eq.'+date,site_code:'in.('+list.slice(i,i+30).join(',')+')',limit:'1'});
+     const data=await request(auth,'inventory_snapshot?'+qs);
+     if(!Array.isArray(data))throw Error('Respons pengecekan snapshot tidak valid.');
      if(data.length)throw Error('Tanggal '+date+' untuk Site '+data[0].site_code+' sudah ada. Upload dibatalkan agar tidak terjadi duplikasi.');
    }
  }
+ const fields=['site_code','sku_code','generic_code','sku_description','bin_code','zone_code'],enc=new TextEncoder();
+ const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+ function decimal(n){
+   let s=String(n);if(!/[eE]/.test(s))return s;
+   const negative=s.startsWith('-');if(negative)s=s.slice(1);
+   const [m,e]=s.toLowerCase().split('e'),[a,b='']=m.split('.'),digits=a+b,point=a.length+Number(e);
+   let plain=point<=0?'0.'+'0'.repeat(-point)+digits:point>=digits.length?digits+'0'.repeat(point-digits.length):digits.slice(0,point)+'.'+digits.slice(point);
+   if(plain.includes('.'))plain=plain.replace(/0+$/,'').replace(/\.$/,'');
+   return (negative?'-':'')+plain;
+ }
+ async function digest(part){
+   if(!globalThis.crypto?.subtle)throw Error('Verifikasi staging membutuhkan browser dengan HTTPS.');
+   const content=part.map(r=>fields.map(k=>r[k]==null?'~':hex(enc.encode(r[k]))).concat(decimal(r.available_qty)).join('|')).join('\n');
+   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(content))));
+ }
+ async function checkPlan(auth,id,date,output){
+   const info=await rpc(auth,'iis_inventory_resume_info',{p_upload_id:id,p_snapshot_date:date,p_expected_rows:output.length});
+   if(info?.snapshot_date!==date||info.expected_rows!==output.length||!Array.isArray(info.batches)||!['staging','completed'].includes(info.status))throw Error('Sesi sebelumnya tidak sesuai dengan file/tanggal.');
+   if(info.status==='completed')return {completed:true,checked:output.length,seen:null};
+   const batches=Math.ceil(output.length/500),seen=new Set();let checked=0;
+   for(const b of info.batches){
+     const i=b.batch_no;
+     if(!Number.isInteger(i)||i<0||i>=batches||seen.has(i))throw Error('Indeks staging tidak valid.');
+     const part=output.slice(i*500,(i+1)*500);
+     if(b.row_count!==part.length||typeof b.hash!=='string'||await digest(part)!==b.hash)throw Error('Isi Excel berbeda pada batch '+(i+1)+'. Gunakan file asli dengan urutan yang sama.');
+     seen.add(i);checked+=part.length;
+     if(seen.size%20===0)progress.textContent='Memverifikasi staging '+fmt(checked)+' / '+fmt(output.length)+' baris…';
+   }
+   return {completed:false,seen,checked};
+ }
+ async function summaries(auth,date,inserted){
+   const errors=[];
+   progress.textContent='✅ Inventory tersimpan '+fmt(inserted)+' baris. Memperbarui ringkasan…';
+   for(const [name,label] of [['iis_refresh_daily_summaries','Ringkasan harian / Aging'],['iis_refresh_extra_summaries','Display / SA-BO / Damage'],['iis_refresh_inventory_tr_histories','Inventory / SA-TR'],['iis_refresh_generic_history','Histori Generic']]){
+     try{const result=await rpc(auth,name,{p_date:date});if(result?.status!=='success')throw Error('Respons belum sesuai');}
+     catch(e){errors.push(label+': '+e.message);}
+   }
+   progress.textContent=errors.length?'✅ Inventory tersimpan. Ringkasan belum lengkap: '+errors.join(' | '):'✅ Semua ringkasan Inventory, Aging, Display, SA-TR, SA-BO, Damage dan Generic diperbarui.';
+   msg.textContent='✅ Inventory '+date+' sudah tersimpan ('+fmt(inserted)+' baris).'+(errors.length?' Jangan upload ulang; ringkasan perlu dicek.':' Semua ringkasan sudah diperbarui.');
+   try{window.IIS2246RefreshHistory?.()}catch{}
+ }
  button.addEventListener('click',async()=>{
    if(busy)return;
-   const auth=window.iisUploadAdminSession?.();
-   if(!auth){msg.textContent='❌ Silakan login sebagai Admin terlebih dahulu.';return;}
-   const files=by('file-inv')?.files;
+   const files=by('file-inv')?.files,date=dateInput.value||'';
    if(!files?.length||[...files].some(f=>!/\.xlsx$/i.test(f.name))){msg.textContent='❌ Pilih file Export by Bin (.xlsx).';return;}
-   const date=by('date')?.value||'';
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){msg.textContent='❌ Pilih tanggal snapshot.';return;}
    let output,sites;
-   try{({output,sites}=prepare(raw.inv));}catch(e){msg.textContent='❌ '+e.message;return;}
-   const batches=Math.ceil(output.length/500);
-   if(!confirm('UPLOAD INVENTORY KE SUPABASE\n\nTanggal: '+date+'\nBaris: '+output.length.toLocaleString('id-ID')+'\nSite: '+sites.size+'\nBatch: '+batches+'\nQty negatif dan Qty 0 dipertahankan sesuai Excel.\n\nSeluruh file akan dikirim ke staging, lalu masuk Inventory dalam satu finalisasi. Snapshot lama TIDAK akan ditimpa. Pastikan data dan tanggal benar. Lanjut?'))return;
-   busy=true;button.disabled=true;progress.hidden=false;msg.textContent='';
-   let uploadId=null,finished=false,stagedCount=0;
+   busy=true;button.disabled=true;progress.hidden=false;resumeInput.disabled=true;dateInput.disabled=true;by('file-inv').disabled=true;msg.textContent='';
+   let auth,uploadId=null,finished=false,stagedCount=0;
    try{
-     progress.textContent='Memeriksa Site/tanggal yang sudah memiliki data…';
-     await existing(auth,date,sites);
-     progress.textContent='Membuat sesi upload aman…';
-     uploadId=await rpc(auth,'iis_inventory_begin_upload',{p_snapshot_date:date,p_expected_rows:output.length});
-     if(typeof uploadId!=='string'||!uploadId)throw Error('ID sesi upload tidak valid.');
+     auth=await window.iisEnsureUploadSession();
+     progress.textContent='Memastikan isi file Excel yang dipilih…';
+     ({output,sites}=prepare(await readFiles(files)));
+     const saved=pending(auth,date),manual=resumeInput.value.trim();
+     if(saved&&manual&&saved.id!==manual)throw Error('Ada sesi tersimpan untuk tanggal ini. Periksa ID sebelum melanjutkan.');
+     uploadId=manual||saved?.id||null;
+     if(uploadId&&!uuid.test(uploadId))throw Error('ID sesi staging tidak valid.');
+     if(saved?.expected!=null&&saved.expected!==output.length)throw Error('Jumlah baris file berbeda dari sesi tersimpan. Pilih file asli.');
+     let seen=new Set();
+     if(uploadId){
+       progress.textContent='Memverifikasi isi sesi staging terhadap file Excel…';
+       const plan=await checkPlan(auth,uploadId,date,output);
+       if(plan.completed){
+         finished=true;forget(auth,date,uploadId);progress.textContent='✅ Sesi sudah completed. Jangan upload ulang.';
+         msg.textContent='✅ Inventory sudah tersimpan. Tidak ada batch tambahan dikirim.';
+         if(confirm('Inventory sudah tersimpan. Apakah ingin memperbarui ringkasan saja?'))await summaries(auth,date,output.length);
+         return;
+       }
+       seen=plan.seen;stagedCount=plan.checked;
+       remember(auth,date,uploadId,output.length);
+       if(!confirm('LANJUTKAN SESI STAGING\n\nTanggal: '+date+'\nBaris cocok: '+fmt(stagedCount)+'\nSisa: '+fmt(output.length-stagedCount)+'\n\nHanya batch yang belum ada dikirim. Lanjut?')){progress.textContent='Verifikasi selesai; belum ada data baru. Klik kembali jika siap.';return;}
+     }else{
+       if(!confirm('UPLOAD INVENTORY KE SUPABASE\n\nTanggal: '+date+'\nBaris: '+fmt(output.length)+'\nSite: '+sites.size+'\n\nSeluruh data dikirim ke staging, lalu disimpan dalam satu finalisasi. Snapshot lama tidak ditimpa. Lanjut?'))return;
+       progress.textContent='Memeriksa Site/tanggal yang sudah memiliki data…';await existing(auth,date,sites);
+       progress.textContent='Membuat sesi upload aman…';
+       uploadId=await rpc(auth,'iis_inventory_begin_upload',{p_snapshot_date:date,p_expected_rows:output.length});
+       if(typeof uploadId!=='string'||!uuid.test(uploadId))throw Error('ID sesi upload belum dikonfirmasi. Periksa database sebelum mencoba lagi.');
+       remember(auth,date,uploadId,output.length);
+     }
+     const batches=Math.ceil(output.length/500);
      for(let i=0;i<batches;i++){
-       const part=output.slice(i*500,(i+1)*500);
-       let last;
+       if(seen.has(i))continue;
+       const part=output.slice(i*500,(i+1)*500);let n;
        for(let attempt=0;attempt<3;attempt++){
-         try{
-           const n=await rpc(auth,'iis_inventory_add_batch',{p_upload_id:uploadId,p_batch_no:i,p_rows:part});
-           if(n!==part.length)throw Error('Jumlah batch '+(i+1)+' tidak sesuai respons server.');
-           last=null;break;
-         }catch(err){last=err;
-           if(attempt<2){progress.textContent='Batch '+(i+1)+' gagal sementara; mencoba ulang ('+(attempt+1)+'/2)…';await sleep(900*(attempt+1));}
-         }
+         try{n=await rpc(auth,'iis_inventory_add_batch',{p_upload_id:uploadId,p_batch_no:i,p_rows:part});break;}
+         catch(e){if(attempt===2||(e.status&&e.status!==429&&e.status<500))throw e;progress.textContent='Batch '+(i+1)+' gagal sementara, mencoba ulang…';await sleep(1000*(attempt+1));}
        }
-       if(last)throw last;
-       stagedCount+=part.length;
-       progress.textContent='Staging '+stagedCount.toLocaleString('id-ID')+' / '+output.length.toLocaleString('id-ID')+' baris · batch '+(i+1)+'/'+batches+'. Belum masuk stok resmi.';
-       if(i%4===0)await sleep(30);
+       if(n!==part.length)throw Error('Respons batch '+(i+1)+' tidak sesuai.');
+       stagedCount+=part.length;progress.textContent='Staging '+fmt(stagedCount)+' / '+fmt(output.length)+' baris · batch '+(i+1)+'/'+batches+'. Belum masuk stok resmi.';
      }
-     progress.textContent='Seluruh batch terkirim. Memvalidasi seluruh Site, duplikasi snapshot, dan menyimpan secara atomik…';
+     // Check all stored batch digests, indices and lengths before committing.
+     progress.textContent='Memverifikasi seluruh isi staging sebelum finalisasi…';
+     const finalPlan=await checkPlan(auth,uploadId,date,output);
+     if(finalPlan.completed){finished=true;forget(auth,date,uploadId);await summaries(auth,date,output.length);return;}
+     if(finalPlan.checked!==output.length||finalPlan.seen.size!==batches)throw Error('Staging belum lengkap. Tidak difinalisasi.');
+     progress.textContent='Memvalidasi seluruh Site dan menyimpan secara atomik…';
      const inserted=await rpc(auth,'iis_inventory_finish_upload',{p_upload_id:uploadId});
-     if(inserted!==output.length)throw Error('Respons finalisasi berbeda dari jumlah file. Periksa database.');
-     finished=true;
-     progress.textContent='✅ Inventory '+inserted.toLocaleString('id-ID')+' baris berhasil disimpan. Menyiapkan ringkasan harian…';
-     try{
-       const result=await rpc(auth,'iis_refresh_daily_summaries',{p_date:date});
-       if(result?.status!=='success')throw Error('Respons ringkasan tidak sesuai');
-       let extraWarning='';
-       try{
-         const extra=await rpc(auth,'iis_refresh_extra_summaries',{p_date:date});
-         if(extra?.status!=='success')throw Error('Respons ringkasan modul belum lengkap');
-       }catch(extraErr){
-         extraWarning=' Ringkasan Display / SA-BO / Damage belum terbarui: '+(extraErr.message||String(extraErr))+'. Jalankan SQL pendamping IIS 22.50; Inventory jangan diupload ulang.';
-       }
-       try{
-         const latest=await rpc(auth,'iis_refresh_inventory_tr_histories',{p_date:date});
-         if(latest?.status!=='success')throw Error('Respons Inventory/SA-TR belum sesuai');
-       }catch(missingErr){
-         extraWarning+=' Ringkasan Inventory per Product Class dan SA-TR belum lengkap: '+(missingErr.message||String(missingErr))+'. Jalankan SQL IIS 22.51; stok tidak perlu diupload ulang.';
-       }
-       // IIS 22.54: store accurate daily Generic counts in a compact RLS-protected cache.
-       try{
-         const genericRefresh=await rpc(auth,'iis_refresh_generic_history',{p_date:date});
-         if(genericRefresh?.status!=='success')throw Error('Cache Generic belum terkonfirmasi');
-       }catch(genericErr){
-         extraWarning+=' Histori Generic belum diperbarui: '+(genericErr.message||String(genericErr))+'. Jalankan SQL IIS 22.54 satu kali; jangan upload ulang stok.';
-       }
-       progress.textContent=extraWarning?'✅ Inventory dan Aging tersimpan. ⚠ '+extraWarning:'✅ Inventory, Aging, Display, SA-TR, SA-BO dan Damage Summary diperbarui.';
-       msg.textContent='✅ Inventory '+date+' berhasil disimpan ('+inserted.toLocaleString('id-ID')+' baris).'+(extraWarning||' Semua ringkasan sudah diperbarui.');
-       window.IIS2246RefreshHistory?.();
-     }catch(summaryErr){
-       progress.textContent='✅ Inventory tersimpan, tetapi pembaruan Summary belum selesai.';
-       msg.textContent='⚠ Inventory '+date+' sudah berhasil disimpan, JANGAN upload ulang. Ringkasan belum diperbarui: '+(summaryErr.message||summaryErr)+'. Jalankan fungsi iis_refresh_daily_summaries untuk tanggal tersebut melalui akun Admin.';
-     }
+     if(inserted!==output.length)throw Error('Respons finalisasi berbeda dari file. Periksa status sesi sebelum mengulang.');
+     finished=true;forget(auth,date,uploadId);await summaries(auth,date,inserted);
    }catch(err){
      msg.textContent='❌ Proses belum selesai: '+(err?.message||'Kesalahan tidak dikenal');
      progress.textContent=uploadId&&!finished
-       ? 'Sesi staging: '+uploadId+' · '+stagedCount.toLocaleString('id-ID')+' baris terkirim. Inventory resmi belum dikonfirmasi. JANGAN klik ulang sebelum periksa status di Supabase.'
-       : 'Data belum dikonfirmasi tersimpan. Jangan klik ulang sebelum memeriksa inventory_snapshot.';
-   }finally{busy=false;button.disabled=false;}
+       ? 'Sesi staging: '+uploadId+' · '+fmt(stagedCount)+' baris terkonfirmasi pada putaran ini. Pilih file dan tanggal yang sama, lalu lanjutkan sesi tersebut. Jangan membuat sesi baru.'
+       : finished?'Inventory sudah tersimpan; jangan upload ulang.':'Sesi belum dikonfirmasi. Periksa status database sebelum mencoba kembali.';
+   }finally{busy=false;button.disabled=false;resumeInput.disabled=false;dateInput.disabled=false;by('file-inv').disabled=false;}
  });
 })();
 </script><script id="iis-master-site-cloud-script">
@@ -3310,10 +3427,12 @@ function makeSummary(list){
  });
  return {rows:results,unknown:grand.unknown,missingGeneric:grand.missingGeneric};
 }
+const dsSummaryHeaderNames={'% SKU Display':'%SKU_Display','% Generic Display':'%Generic_Display'};
+const dsSummaryColumnKeys=rows=>Object.keys(rows[0]||{});
 function summaryTable(rows){
  if(!rows.length)return '<p>Tidak ada data.</p>';
- const keys=Object.keys(rows[0]);
- const labels={'% SKU Display':'%SKU_Display','% Generic Display':'%Generic_Display'};
+ const keys=dsSummaryColumnKeys(rows);
+ const labels=dsSummaryHeaderNames;
  const isPct=k=>k==='% SKU Display'||k==='% Generic Display';
  return '<table class="iis-aligned-display-pct"><thead><tr>'+keys.map(k=>'<th'+(isPct(k)?' class="iis-pct-cell"':'')+'>'+esc(labels[k]||k)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr'+(r.Location==='Grand Total'?' class="grand"':'')+'>'+keys.map(k=>{const c=percentColor(k,r[k]);return '<td class="'+(isPct(k)?'iis-pct-cell':'')+(c?' grade':'')+'"'+(c?' style="background:'+c[0]+';color:'+c[1]+'"':'')+'>'+esc(fmt(r[k]))+'</td>';}).join('')+'</tr>').join('')+'</tbody></table>';
 }
@@ -3386,7 +3505,18 @@ function drawDetail(){if(!data)return;const columns=detailColumns(),header=heade
  const head='<thead><tr>'+header.top.map(c=>c.group?'<th class="ds-week-head" colspan="'+c.span+'">'+esc(c.label)+'</th>':'<th rowspan="2">'+esc(c.label)+'</th>').join('')+'</tr><tr>'+header.bottom.map(x=>'<th class="ds-week-metric">'+esc(x)+'</th>').join('')+'</tr></thead>';
  $d('detail').innerHTML=rows.length?'<table>'+head+'<tbody>'+rows.map((r,j)=>'<tr>'+detailValues(r,columns).map((v,i)=>{const c=columns[i],k=canon(c.label);return '<td'+(k==='statusdisplay'?' class="ds-status '+(r.status==='Displayed'?'ds-good':r.status==='Not Displayed'?'ds-bad':'')+'"':'')+'>'+(['sku','skucode','skudesc','skuname'].includes(k)?'<button type="button" class="ds-photo" data-ds-row="'+(from+j)+'" title="Lihat foto artikel">'+esc(v)+'</button>':esc(detailText(v,c)))+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>':'<p>Tidak ada data sesuai filter.</p>';
 }
-function exportData(){if(!data||!window.XLSX)return;const columns=detailColumns(),layout=headerLayout(columns),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(summaryRows),'Summary');
+function dsSummaryExportSheet(rows){
+ const values=rows.length?rows:[{Info:'Tidak ada data'}];
+ // The web table and Excel use the identical ordered column keys.
+ const sh=XLSX.utils.json_to_sheet(values,{header:dsSummaryColumnKeys(values)});
+ const range=XLSX.utils.decode_range(sh['!ref']);
+ sh['!autofilter']={ref:sh['!ref']};
+ // Keep the original Deadstock Excel headers and order; add the web's 90% colours.
+ styleSheet(sh);
+ sh['!cols']=Array.from({length:range.e.c+1},(_,c)=>({wch:Math.min(55,Math.max(14,...Array.from({length:Math.min(range.e.r+1,100)},(_,r)=>String(sh[XLSX.utils.encode_cell({r,c})]?.v??'').length+2)))}));
+ return sh;
+}
+function exportData(){if(!data||!window.XLSX)return;const columns=detailColumns(),layout=headerLayout(columns),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,dsSummaryExportSheet(summaryRows),'Summary');
  const top=columns.map((c,i)=>c.group?(i>0&&columns[i-1].group===c.group?'':c.group):c.label),bottom=columns.map(c=>c.group?c.label:'');
  const sheet=XLSX.utils.aoa_to_sheet([top,bottom,...filtered.map(r=>detailValues(r,columns))]);sheet['!merges']=layout.merges;
  for(let i=0;i<columns.length;i++){const c=columns[i];if(!c.format)continue;for(let j=2;j<filtered.length+2;j++){const cell=sheet[XLSX.utils.encode_cell({r:j,c:i})];if(cell?.t==='n')cell.z=c.format==='percent'?'0.00%':'#,##0';}}
